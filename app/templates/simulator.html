@@ -1,6 +1,477 @@
 {% extends "base.html" %}
-{% block title %}WhatsApp Chat Simulator — Clinic & Medical Shop{% endblock %}
+{% block title %}WhatsApp Chat Simulator — CarePlus Clinic & Medical Shop{% endblock %}
 {% block body %}
+<style>
+  body { background: #e9edef; }
+  .sim-shell {
+    max-width: 860px;
+    margin: 14px auto;
+    padding: 0 12px;
+  }
+  .wa-window {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 88px);
+    min-height: 540px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #efeae2;
+    box-shadow: 0 6px 24px rgba(11, 20, 26, 0.14), 0 1px 3px rgba(11, 20, 26, 0.08);
+    border: 1px solid rgba(11, 20, 26, 0.08);
+  }
+  .wa-header {
+    background: #008069;
+    color: #ffffff;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .wa-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #e7f8f3;
+    color: #008069;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wa-header-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .wa-title {
+    font-weight: 600;
+    font-size: 0.98rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wa-subtitle {
+    font-size: 0.78rem;
+    color: #d9f2ec;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wa-subtitle.is-typing {
+    color: #a7f3d0;
+    font-weight: 600;
+  }
+  .wa-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .wa-hdr-btn {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 18px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .wa-hdr-btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+  .wa-contact-bar {
+    background: #f7f8fa;
+    border-bottom: 1px solid #d1d7db;
+    padding: 10px 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .wa-contact-bar.hidden {
+    display: none;
+  }
+  .wa-contact-bar label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #54656f;
+    display: grid;
+    gap: 3px;
+  }
+  .wa-contact-bar input {
+    background: #ffffff;
+    border: 1px solid #d1d7db;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.86rem;
+    color: #111b21;
+  }
+  .wa-contact-bar input:focus {
+    outline: none;
+    border-color: #00a884;
+  }
+  .wa-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background-color: #efeae2;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23d4cab9' stroke-width='1.1' opacity='0.5'%3E%3Ccircle cx='18' cy='18' r='6'/%3E%3Cpath d='M58 12v12M52 18h12'/%3E%3Crect x='92' y='12' width='12' height='12' rx='3' transform='rotate(15 98 18)'/%3E%3Cpath d='M16 62l8-6 8 6v8H16z'/%3E%3Ccircle cx='62' cy='60' r='8' stroke-dasharray='3 3'/%3E%3Cpath d='M92 56c4-5 12-5 16 0s-4 12-8 14c-4-2-12-9-8-14z'/%3E%3Cpath d='M14 98h14M14 103h9'/%3E%3Cpath d='M52 102l6-8 6 8z'/%3E%3Ccircle cx='98' cy='98' r='4'/%3E%3Cpath d='M92 108h12'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 120px 120px;
+  }
+  .wa-date-pill {
+    align-self: center;
+    background: rgba(255, 255, 255, 0.92);
+    color: #54656f;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 4px 12px;
+    border-radius: 8px;
+    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.08);
+    margin: 2px 0 6px;
+  }
+  .wa-empty {
+    align-self: center;
+    max-width: 460px;
+    text-align: center;
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+  }
+  .wa-empty-note {
+    background: rgba(255, 245, 214, 0.92);
+    color: #54656f;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    padding: 8px 14px;
+    border-radius: 8px;
+    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.06);
+  }
+  .wa-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .wa-chip {
+    background: #ffffff;
+    color: #008069;
+    border: 1px solid rgba(0, 128, 105, 0.28);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.06);
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+  .wa-chip:hover {
+    background: #e7f8f3;
+    border-color: #008069;
+  }
+  .wa-msg-row {
+    display: flex;
+    width: 100%;
+  }
+  .wa-msg-row.out {
+    justify-content: flex-end;
+  }
+  .wa-msg-row.in {
+    justify-content: flex-start;
+  }
+  .wa-msg-row.center {
+    justify-content: center;
+  }
+  .wa-bubble {
+    position: relative;
+    max-width: 78%;
+    padding: 7px 10px 6px;
+    font-size: 0.91rem;
+    line-height: 1.42;
+    color: #111b21;
+    box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+    word-break: break-word;
+  }
+  .wa-bubble.out {
+    background: #d9fdd3;
+    border-radius: 8px 0 8px 8px;
+    margin-right: 6px;
+  }
+  .wa-bubble.out::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: -7px;
+    width: 0;
+    height: 0;
+    border-top: 8px solid #d9fdd3;
+    border-right: 8px solid transparent;
+  }
+  .wa-bubble.out.is-failed {
+    border: 1px solid #f87171;
+  }
+  .wa-bubble.out.is-failed::after {
+    border-top-color: #f87171;
+    top: -1px;
+    right: -8px;
+  }
+  .wa-bubble.in {
+    background: #ffffff;
+    border-radius: 0 8px 8px 8px;
+    margin-left: 6px;
+  }
+  .wa-bubble.in::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -7px;
+    width: 0;
+    height: 0;
+    border-top: 8px solid #ffffff;
+    border-left: 8px solid transparent;
+  }
+  .wa-bubble-text {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .wa-bubble-text a {
+    color: #027eb5;
+    text-decoration: underline;
+    word-break: break-all;
+  }
+  .wa-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    float: right;
+    margin: 5px 0 -2px 10px;
+    font-size: 0.68rem;
+    color: #667781;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .wa-meta-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .wa-meta-status.is-failed {
+    color: #b91c1c;
+    font-weight: 600;
+  }
+  .wa-pill {
+    max-width: 86%;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    padding: 5px 12px;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.08);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .wa-pill.system {
+    background: rgba(255, 245, 214, 0.94);
+    color: #54656f;
+  }
+  .wa-pill.error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+  }
+  .wa-typing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 4px;
+  }
+  .wa-typing-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #8696a0;
+    animation: waBounce 1.2s infinite ease-in-out;
+  }
+  .wa-typing-dots span:nth-child(2) { animation-delay: 0.16s; }
+  .wa-typing-dots span:nth-child(3) { animation-delay: 0.32s; }
+  @keyframes waBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.55; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wa-typing-dots span { animation: none; opacity: 0.8; }
+  }
+  .wa-attach-bar {
+    background: #f0f2f5;
+    border-top: 1px solid #e2e6ea;
+    padding: 7px 14px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .wa-attach-bar.hidden {
+    display: none;
+  }
+  .wa-rx-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    border: 1px solid #d1d7db;
+    border-radius: 999px;
+    padding: 4px 10px 4px 12px;
+    font-size: 0.8rem;
+    color: #54656f;
+    max-width: 100%;
+  }
+  .wa-rx-chip.is-ok {
+    background: #e7f8f3;
+    border-color: #99e2cf;
+    color: #006653;
+    font-weight: 600;
+  }
+  .wa-rx-chip.is-err {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #991b1b;
+    font-weight: 600;
+  }
+  #sim-rx-status {
+    word-break: break-word;
+  }
+  .wa-rx-detach {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+    opacity: 0.75;
+  }
+  .wa-rx-detach:hover { opacity: 1; }
+  .wa-composer {
+    background: #f0f2f5;
+    padding: 9px 12px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+    border-top: 1px solid rgba(11, 20, 26, 0.04);
+  }
+  .wa-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .wa-icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #54656f;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.12s ease;
+  }
+  .wa-icon-btn:hover {
+    background: rgba(11, 20, 26, 0.07);
+  }
+  #sim-msg {
+    flex: 1;
+    width: auto;
+    min-height: 42px;
+    max-height: 112px;
+    resize: none;
+    background: #ffffff;
+    border: none;
+    border-radius: 24px;
+    padding: 10px 16px;
+    font-size: 0.94rem;
+    line-height: 1.35;
+    color: #111b21;
+    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.06);
+    overflow-y: auto;
+  }
+  #sim-msg:focus {
+    outline: none;
+    box-shadow: 0 0 0 1.5px rgba(0, 168, 132, 0.55);
+  }
+  .wa-send-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: #00a884;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(11, 20, 26, 0.18);
+    transition: background 0.12s ease, opacity 0.12s ease;
+  }
+  .wa-send-btn:hover:not(:disabled) {
+    background: #008f70;
+  }
+  .wa-send-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  @media (max-width: 640px) {
+    header {
+      padding: 10px 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sim-shell {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+    }
+    .wa-window {
+      height: calc(100vh - 64px);
+      min-height: 460px;
+      border-radius: 0;
+      border: none;
+    }
+    .wa-contact-bar {
+      grid-template-columns: 1fr;
+    }
+    .wa-log {
+      padding: 12px;
+    }
+    .wa-bubble {
+      max-width: 88%;
+    }
+    .wa-hdr-label {
+      display: none;
+    }
+  }
+</style>
+
 <header>
   <div class="brand">CarePlus Clinic &amp; Medical Shop — Local Chat Simulator</div>
   <nav>
@@ -11,38 +482,363 @@
     </form>
   </nav>
 </header>
-<main style="max-width: 760px;">
-  <div class="card" style="display:grid; gap:10px;">
-    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-      <label>Customer Phone <input id="sim-phone" value="+919876543210" /></label>
-      <label>Customer Name <input id="sim-name" value="Asha" /></label>
+
+<main class="sim-shell">
+  <div class="wa-window">
+    <div class="wa-header">
+      <div class="wa-avatar" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </div>
+      <div class="wa-header-info">
+        <div class="wa-title">CarePlus Clinic &amp; Medical Shop</div>
+        <div id="sim-subtitle" class="wa-subtitle">Online · Business Account</div>
+      </div>
+      <div class="wa-header-actions">
+        <button id="sim-contact-toggle" class="wa-hdr-btn" type="button" aria-expanded="false" aria-controls="sim-contact-bar" title="Edit customer phone and name">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span id="sim-contact-summary" class="wa-hdr-label">Asha</span>
+        </button>
+        <button id="sim-clear" class="wa-hdr-btn" type="button" title="Clear chat view">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6M14 11v6"/>
+          </svg>
+          <span class="wa-hdr-label">Clear</span>
+        </button>
+      </div>
     </div>
-    <div id="sim-log" style="min-height: 240px; max-height: 380px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: grid; gap: 8px; background: #f8fafc;"></div>
-    <div style="display:flex; gap:8px; align-items:center;">
-      <input id="sim-file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" style="max-width: 280px;" />
-      <span id="sim-rx-status" style="color: var(--muted); font-size: 0.88rem;"></span>
+
+    <div id="sim-contact-bar" class="wa-contact-bar hidden">
+      <label>Customer Phone
+        <input id="sim-phone" value="+919876543210" />
+      </label>
+      <label>Customer Name
+        <input id="sim-name" value="Asha" />
+      </label>
     </div>
-    <div style="display:flex; gap:8px;">
-      <input id="sim-msg" placeholder="Type a patient/customer message..." />
-      <button id="sim-send" class="btn" type="button">Send</button>
+
+    <div id="sim-log" class="wa-log" role="log" aria-live="polite"></div>
+
+    <div id="sim-attach-bar" class="wa-attach-bar hidden">
+      <div id="sim-rx-chip" class="wa-rx-chip">
+        <span id="sim-rx-status"></span>
+        <button id="sim-rx-detach" class="wa-rx-detach hidden" type="button" aria-label="Remove attachment">&times;</button>
+      </div>
+    </div>
+
+    <div class="wa-composer">
+      <label class="wa-icon-btn" for="sim-file" title="Attach prescription (PNG, JPEG, WebP, or PDF)" aria-label="Attach prescription">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+        </svg>
+      </label>
+      <input id="sim-file" class="wa-file-input" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" />
+      <textarea id="sim-msg" rows="1" placeholder="Type a message"></textarea>
+      <button id="sim-send" class="wa-send-btn" type="button" aria-label="Send message" title="Send">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+        </svg>
+      </button>
     </div>
   </div>
 </main>
+
 <script>
+const QUICK_REPLIES = [
+  'Clinic hours & fees',
+  'Book video consultation',
+  'Monthly medicine order',
+  'My appointment status',
+];
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
 let pendingRxId = null;
 let inFlight = false;
+let typingNode = null;
 
-function appendBubble(sender, text) {
+function createSvg(width, height, viewBox, children) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', String(width));
+  svg.setAttribute('height', String(height));
+  svg.setAttribute('viewBox', viewBox);
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  children.forEach(({ tag, attrs }) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    svg.appendChild(node);
+  });
+  return svg;
+}
+
+function makeDoubleTickIcon() {
+  return createSvg(15, 11, '0 0 16 11', [
+    {
+      tag: 'path',
+      attrs: {
+        d: 'M1 5.8L4.5 9.3L11.2 1.8',
+        stroke: '#53bdeb',
+        'stroke-width': '1.6',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      },
+    },
+    {
+      tag: 'path',
+      attrs: {
+        d: 'M5.2 5.8L8.7 9.3L15 1.8',
+        stroke: '#53bdeb',
+        'stroke-width': '1.6',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      },
+    },
+  ]);
+}
+
+function makeClockIcon() {
+  return createSvg(12, 12, '0 0 24 24', [
+    { tag: 'circle', attrs: { cx: '12', cy: '12', r: '9', stroke: '#667781', 'stroke-width': '2' } },
+    { tag: 'path', attrs: { d: 'M12 7v5l3 2', stroke: '#667781', 'stroke-width': '2', 'stroke-linecap': 'round' } },
+  ]);
+}
+
+function formatTimeNow() {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
+function safeHttpUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function appendFormattedText(container, text, depth = 0) {
+  const source = String(text ?? '');
+  const tokenRe = /(https?:\/\/[^\s<>]+|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
+  let lastIndex = 0;
+  let match;
+  while ((match = tokenRe.exec(source)) !== null) {
+    if (match.index > lastIndex) {
+      container.appendChild(document.createTextNode(source.slice(lastIndex, match.index)));
+    }
+    const token = match[0];
+    if (token.startsWith('http://') || token.startsWith('https://')) {
+      let cleanUrl = token;
+      let trailing = '';
+      while (/[.,;:!?)]$/.test(cleanUrl)) {
+        if (cleanUrl.endsWith(')')) {
+          const opens = (cleanUrl.match(/\(/g) || []).length;
+          const closes = (cleanUrl.match(/\)/g) || []).length;
+          if (closes <= opens) break;
+        }
+        trailing = cleanUrl.slice(-1) + trailing;
+        cleanUrl = cleanUrl.slice(0, -1);
+      }
+      const href = safeHttpUrl(cleanUrl);
+      if (href) {
+        const a = document.createElement('a');
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = cleanUrl;
+        container.appendChild(a);
+      } else {
+        container.appendChild(document.createTextNode(cleanUrl));
+      }
+      if (trailing) container.appendChild(document.createTextNode(trailing));
+    } else if (depth < 1 && token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+      const strong = document.createElement('strong');
+      appendFormattedText(strong, token.slice(2, -2), depth + 1);
+      container.appendChild(strong);
+    } else if (depth < 1 && token.startsWith('*') && token.endsWith('*') && token.length > 2) {
+      const strong = document.createElement('strong');
+      appendFormattedText(strong, token.slice(1, -1), depth + 1);
+      container.appendChild(strong);
+    } else {
+      container.appendChild(document.createTextNode(token));
+    }
+    lastIndex = tokenRe.lastIndex;
+  }
+  if (lastIndex < source.length) {
+    container.appendChild(document.createTextNode(source.slice(lastIndex)));
+  }
+}
+
+function updateContactSummary() {
+  const name = document.getElementById('sim-name').value.trim();
+  const phone = document.getElementById('sim-phone').value.trim();
+  document.getElementById('sim-contact-summary').textContent = name || phone || 'Contact';
+}
+
+function setAttachStatus(text, state = 'neutral', showDetach = false) {
+  const bar = document.getElementById('sim-attach-bar');
+  const chip = document.getElementById('sim-rx-chip');
+  const statusEl = document.getElementById('sim-rx-status');
+  const detachBtn = document.getElementById('sim-rx-detach');
+
+  statusEl.textContent = text;
+  chip.className = 'wa-rx-chip' + (state === 'ok' ? ' is-ok' : (state === 'err' ? ' is-err' : ''));
+  if (text) {
+    bar.classList.remove('hidden');
+  } else {
+    bar.classList.add('hidden');
+  }
+  if (showDetach) {
+    detachBtn.classList.remove('hidden');
+  } else {
+    detachBtn.classList.add('hidden');
+  }
+}
+
+function clearAttachment() {
+  pendingRxId = null;
+  document.getElementById('sim-file').value = '';
+  setAttachStatus('', 'neutral', false);
+}
+
+function removeEmptyState() {
+  const empty = document.getElementById('sim-empty-state');
+  if (empty) empty.remove();
+}
+
+function renderEmptyLog() {
   const log = document.getElementById('sim-log');
+  removeTypingIndicator();
+  log.replaceChildren();
+
+  const datePill = document.createElement('div');
+  datePill.className = 'wa-date-pill';
+  datePill.textContent = 'TODAY';
+  log.appendChild(datePill);
+
+  const empty = document.createElement('div');
+  empty.id = 'sim-empty-state';
+  empty.className = 'wa-empty';
+
+  const note = document.createElement('div');
+  note.className = 'wa-empty-note';
+  note.textContent = 'Local WhatsApp simulator for CarePlus Clinic & Medical Shop. Pick a quick prompt or type a message below.';
+  empty.appendChild(note);
+
+  const chips = document.createElement('div');
+  chips.className = 'wa-chips';
+  QUICK_REPLIES.forEach((label) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wa-chip';
+    btn.textContent = label;
+    btn.onclick = () => {
+      if (inFlight) return;
+      document.getElementById('sim-msg').value = label;
+      resizeComposer();
+      sendMessage();
+    };
+    chips.appendChild(btn);
+  });
+  empty.appendChild(chips);
+  log.appendChild(empty);
+}
+
+function showTypingIndicator() {
+  removeTypingIndicator();
+  const log = document.getElementById('sim-log');
+  const subtitle = document.getElementById('sim-subtitle');
+  subtitle.textContent = 'typing...';
+  subtitle.classList.add('is-typing');
+
   const row = document.createElement('div');
-  row.className = 'chat-bubble';
-  row.style.padding = '8px 12px';
-  row.style.borderRadius = '8px';
-  row.style.background = sender === 'patient' ? '#ccfbf1' : (sender === 'error' ? '#fee2e2' : '#ffffff');
-  row.style.border = sender === 'error' ? '1px solid #fecaca' : '1px solid #e2e8f0';
-  row.textContent = `[${sender}] ${text}`;
+  row.className = 'wa-msg-row in';
+  const bubble = document.createElement('div');
+  bubble.className = 'wa-bubble in';
+  const dots = document.createElement('div');
+  dots.className = 'wa-typing-dots';
+  dots.setAttribute('aria-label', 'Assistant is typing');
+  for (let i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
+  bubble.appendChild(dots);
+  row.appendChild(bubble);
   log.appendChild(row);
   log.scrollTop = log.scrollHeight;
+  typingNode = row;
+}
+
+function removeTypingIndicator() {
+  if (typingNode) {
+    typingNode.remove();
+    typingNode = null;
+  }
+  const subtitle = document.getElementById('sim-subtitle');
+  subtitle.textContent = 'Online · Business Account';
+  subtitle.classList.remove('is-typing');
+}
+
+function appendBubble(sender, text) {
+  removeEmptyState();
+  const log = document.getElementById('sim-log');
+  const row = document.createElement('div');
+
+  if (sender === 'system' || sender === 'error') {
+    row.className = 'wa-msg-row center';
+    const pill = document.createElement('div');
+    pill.className = `wa-pill ${sender}`;
+    appendFormattedText(pill, text);
+    row.appendChild(pill);
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+    return { row, bubble: pill, statusEl: null };
+  }
+
+  const isOut = sender === 'patient';
+  row.className = `wa-msg-row ${isOut ? 'out' : 'in'}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = `wa-bubble ${isOut ? 'out' : 'in'}`;
+
+  const body = document.createElement('span');
+  body.className = 'wa-bubble-text';
+  appendFormattedText(body, text);
+  bubble.appendChild(body);
+
+  const meta = document.createElement('span');
+  meta.className = 'wa-meta';
+  const ts = document.createElement('span');
+  ts.textContent = formatTimeNow();
+  meta.appendChild(ts);
+
+  let statusEl = null;
+  if (isOut) {
+    statusEl = document.createElement('span');
+    statusEl.className = 'wa-meta-status';
+    statusEl.appendChild(makeClockIcon());
+    meta.appendChild(statusEl);
+  }
+  bubble.appendChild(meta);
+  row.appendChild(bubble);
+
+  if (typingNode && typingNode.parentNode === log) {
+    log.insertBefore(row, typingNode);
+  } else {
+    log.appendChild(row);
+  }
+  log.scrollTop = log.scrollHeight;
+  return { row, bubble, statusEl };
+}
+
+function resizeComposer() {
+  const input = document.getElementById('sim-msg');
+  input.style.height = 'auto';
+  input.style.height = `${Math.min(Math.max(input.scrollHeight, 42), 112)}px`;
 }
 
 async function readJsonResponse(res) {
@@ -62,7 +858,7 @@ async function readJsonResponse(res) {
   if (!res.ok) {
     let detail = data && (data.detail || data.message || data.error);
     if (Array.isArray(detail)) {
-      detail = detail.map(item => (item && item.msg) ? item.msg : JSON.stringify(item)).join('; ');
+      detail = detail.map((item) => (item && item.msg) ? item.msg : JSON.stringify(item)).join('; ');
     }
     const msg = detail || rawText.trim().slice(0, 200) || `Request failed (${res.status})`;
     throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
@@ -75,13 +871,26 @@ function setSendingState(busy) {
   document.getElementById('sim-send').disabled = busy;
 }
 
+document.getElementById('sim-contact-toggle').onclick = () => {
+  const bar = document.getElementById('sim-contact-bar');
+  const toggle = document.getElementById('sim-contact-toggle');
+  const willShow = bar.classList.contains('hidden');
+  bar.classList.toggle('hidden', !willShow);
+  toggle.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+};
+
+document.getElementById('sim-name').oninput = updateContactSummary;
+document.getElementById('sim-phone').oninput = updateContactSummary;
+document.getElementById('sim-rx-detach').onclick = clearAttachment;
+document.getElementById('sim-clear').onclick = () => {
+  if (inFlight) return;
+  renderEmptyLog();
+};
+
 document.getElementById('sim-file').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  const rxStatus = document.getElementById('sim-rx-status');
-  rxStatus.className = '';
-  rxStatus.style.color = 'var(--muted)';
-  rxStatus.textContent = 'Uploading...';
+  setAttachStatus(`Uploading ${file.name}...`, 'neutral', false);
   setSendingState(true);
   const form = new FormData();
   form.append('phone', document.getElementById('sim-phone').value);
@@ -91,15 +900,11 @@ document.getElementById('sim-file').onchange = async (e) => {
     const res = await fetch('/api/simulator/prescription', { method: 'POST', body: form });
     const data = await readJsonResponse(res);
     pendingRxId = data.prescription.id;
-    rxStatus.className = 'status-ok';
-    rxStatus.style.color = '';
-    rxStatus.textContent = `Attached Rx #${pendingRxId}`;
+    setAttachStatus(`Attached Rx #${pendingRxId} · ${file.name}`, 'ok', true);
   } catch (err) {
     pendingRxId = null;
     e.target.value = '';
-    rxStatus.className = 'status-err';
-    rxStatus.style.color = '';
-    rxStatus.textContent = `Upload failed: ${err.message}`;
+    setAttachStatus(`Upload failed: ${err.message}`, 'err', true);
   } finally {
     setSendingState(false);
   }
@@ -111,42 +916,54 @@ async function sendMessage() {
   const rawText = input.value.trim();
   if (!rawText && !pendingRxId) return;
   const text = rawText || '[Prescription attached]';
-  appendBubble('patient', text);
+  const outgoing = appendBubble('patient', text);
   setSendingState(true);
+  showTypingIndicator();
   try {
     const res = await fetch('/api/simulator/message', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         phone: document.getElementById('sim-phone').value,
         patient_name: document.getElementById('sim-name').value,
         text,
-        prescription_id: pendingRxId
-      })
+        prescription_id: pendingRxId,
+      }),
     });
     const data = await readJsonResponse(res);
+    if (outgoing.statusEl) {
+      outgoing.statusEl.replaceChildren(makeDoubleTickIcon());
+    }
     input.value = '';
-    pendingRxId = null;
-    document.getElementById('sim-file').value = '';
-    const rxStatus = document.getElementById('sim-rx-status');
-    rxStatus.className = '';
-    rxStatus.style.color = 'var(--muted)';
-    rxStatus.textContent = '';
+    resizeComposer();
+    clearAttachment();
+    removeTypingIndicator();
     if (data.reply_text) appendBubble('ai', data.reply_text);
     else appendBubble('system', `Status: ${data.status}`);
   } catch (err) {
-    appendBubble('error', err.message || 'Request failed');
+    removeTypingIndicator();
+    outgoing.bubble.classList.add('is-failed');
+    if (outgoing.statusEl) {
+      outgoing.statusEl.classList.add('is-failed');
+      outgoing.statusEl.textContent = 'Failed';
+    }
+    appendBubble('error', `Failed to send: ${err.message || 'Request failed'}`);
   } finally {
+    removeTypingIndicator();
     setSendingState(false);
   }
 }
 
 document.getElementById('sim-send').onclick = sendMessage;
+document.getElementById('sim-msg').oninput = resizeComposer;
 document.getElementById('sim-msg').onkeydown = (e) => {
-  if (e.key === 'Enter') {
+  if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     sendMessage();
   }
 };
+
+updateContactSummary();
+renderEmptyLog();
 </script>
 {% endblock %}
