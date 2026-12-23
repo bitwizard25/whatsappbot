@@ -1123,6 +1123,7 @@ document.getElementById('sim-phone').oninput = updateContactSummary;
 document.getElementById('sim-rx-detach').onclick = clearAttachment;
 document.getElementById('sim-clear').onclick = () => {
   if (inFlight) return;
+  closeInteractiveSheet();
   renderEmptyLog();
 };
 
@@ -1251,6 +1252,9 @@ document.getElementById('sim-sheet-close').onclick = closeInteractiveSheet;
 document.getElementById('sim-sheet-backdrop').onclick = (e) => {
   if (e.target.id === 'sim-sheet-backdrop') closeInteractiveSheet();
 };
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeInteractiveSheet();
+});
 
 async function sendMessage() {
   if (inFlight) return;

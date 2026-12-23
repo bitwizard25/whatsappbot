@@ -230,6 +230,36 @@ def build_adk_tools(toolkit: AgentToolkit) -> list[Callable[..., Any]]:
             conversation_id=int(tool_context.state["conversation_id"]),
         )
 
+    async def set_interactive_options(
+        tool_context: ToolContext,
+        preset: str | None = None,
+        option_type: str | None = None,
+        button_label: str | None = None,
+        buttons: list[dict[str, str]] | None = None,
+        sections: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Attach WhatsApp interactive reply buttons (1-3) or a list menu (1-10 rows) to this reply.
+
+        Args:
+            preset: Optional preset name (main_menu, visit_type, delivery_mode, order_type, prescription_actions, confirm_booking).
+            option_type: Either 'button' or 'list' when sending custom options (such as open video slots).
+            button_label: Menu trigger button text (<=20 chars) for list menus.
+            buttons: List of 1-3 button dicts with 'id' and 'title' (<=20 chars).
+            sections: List of section dicts with 'title' (<=24 chars) and 'rows' (title <=24 chars).
+        """
+        return await toolkit.execute(
+            "set_interactive_options",
+            {
+                "preset": preset,
+                "option_type": option_type,
+                "button_label": button_label,
+                "buttons": buttons,
+                "sections": sections,
+            },
+            patient_phone=str(tool_context.state["patient_phone"]),
+            conversation_id=int(tool_context.state["conversation_id"]),
+        )
+
     async def escalate_to_staff(reason: str, tool_context: ToolContext) -> dict[str, Any]:
         """Escalate the conversation to clinic or pharmacy staff for medical advice or human help.
 
@@ -252,6 +282,7 @@ def build_adk_tools(toolkit: AgentToolkit) -> list[Callable[..., Any]]:
         create_medicine_order,
         create_monthly_order,
         get_my_status,
+        set_interactive_options,
         escalate_to_staff,
     ]
 

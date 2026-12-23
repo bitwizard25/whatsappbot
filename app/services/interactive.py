@@ -1,60 +1,79 @@
-"""Build Meta WhatsApp Cloud API compatible interactive button and list payloads."""
+"""Build and validate Meta WhatsApp Cloud API interactive button and list payloads."""
 
 from typing import Any
 
 MAX_INTERACTIVE_BODY_LEN = 1024
 MAX_BUTTON_COUNT = 3
 MAX_BUTTON_TITLE_LEN = 20
+MAX_BUTTON_ID_LEN = 256
 MAX_LIST_BUTTON_LEN = 20
 MAX_SECTION_TITLE_LEN = 24
 MAX_ROW_TITLE_LEN = 24
 MAX_ROW_DESC_LEN = 72
+MAX_ROW_ID_LEN = 200
 MAX_LIST_ROWS = 10
 
 
 def _clip(text: str, limit: int) -> str:
-    clean = " ".join(text.split())
+    clean = " ".join(str(text or "").split())
     return clean[:limit].rstrip()
 
 
 def _reply_buttons(buttons: list[tuple[str, str]]) -> dict[str, Any]:
-    return {
-        "type": "button",
-        "buttons": [
-            {"id": btn_id, "title": _clip(title, MAX_BUTTON_TITLE_LEN)}
-            for btn_id, title in buttons[:MAX_BUTTON_COUNT]
-        ],
-    }
+    out: list[dict[str, str]] = []
+    seen_ids: set[str] = set()
+    for idx, (btn_id, title) in enumerate(buttons[:MAX_BUTTON_COUNT], start=1):
+        clean_title = _clip(title, MAX_BUTTON_TITLE_LEN)
+        if not clean_title:
+            continue
+        clean_id = _clip(btn_id, MAX_BUTTON_ID_LEN) or f"btn_{idx}"
+        if clean_id in seen_ids:
+            clean_id = f"{clean_id[: MAX_BUTTON_ID_LEN - 4]}_{idx}"
+        seen_ids.add(clean_id)
+        out.append({"id": clean_id, "title": clean_title})
+    if not out:
+        raise ValueError("Provide at least 1 button with a non-empty title.")
+    return {"type": "button", "buttons": out}
 
 
 def _list_menu(button_label: str, sections: list[dict[str, Any]]) -> dict[str, Any]:
     remaining = MAX_LIST_ROWS
     clean_sections: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    row_counter = 0
     for section in sections:
-        if remaining <= 0:
+        if remaining <= 0 or not isinstance(section, dict):
             break
-        rows = []
-        for row in section.get("rows", []):
-            if remaining <= 0:
+        rows: list[dict[str, str]] = []
+        for row in section.get("rows") or []:
+            if remaining <= 0 or not isinstance(row, dict):
                 break
-            rows.append(
-                {
-                    "id": str(row["id"]),
-                    "title": _clip(str(row["title"]), MAX_ROW_TITLE_LEN),
-                    "description": _clip(str(row.get("description", "")), MAX_ROW_DESC_LEN),
-                }
-            )
+            row_counter += 1
+            title = _clip(str(row.get("title") or ""), MAX_ROW_TITLE_LEN)
+            if not title:
+                continue
+            row_id = _clip(str(row.get("id") or f"row_{row_counter}"), MAX_ROW_ID_LEN)
+            if row_id in seen_ids:
+                row_id = f"{row_id[: MAX_ROW_ID_LEN - 4]}_{row_counter}"
+            seen_ids.add(row_id)
+            clean_row: dict[str, str] = {"id": row_id, "title": title}
+            desc = _clip(str(row.get("description") or ""), MAX_ROW_DESC_LEN)
+            if desc:
+                clean_row["description"] = desc
+            rows.append(clean_row)
             remaining -= 1
         if rows:
             clean_sections.append(
                 {
-                    "title": _clip(str(section["title"]), MAX_SECTION_TITLE_LEN),
+                    "title": _clip(str(section.get("title") or "Options"), MAX_SECTION_TITLE_LEN),
                     "rows": rows,
                 }
             )
+    if not clean_sections:
+        raise ValueError("List menu requires at least 1 section with a non-empty row.")
     return {
         "type": "list",
-        "button_label": _clip(button_label, MAX_LIST_BUTTON_LEN),
+        "button_label": _clip(button_label or "View options", MAX_LIST_BUTTON_LEN) or "View options",
         "sections": clean_sections,
     }
 
@@ -117,6 +136,89 @@ MAIN_MENU_SECTIONS: list[dict[str, Any]] = [
     },
 ]
 
+PRESET_PAYLOADS: dict[str, dict[str, Any]] = {
+    "main_menu": _list_menu("View options", MAIN_MENU_SECTIONS),
+    "visit_type": _reply_buttons(
+        [
+            ("appt_in_clinic", "In-Clinic Visit"),
+            ("appt_video", "Video Consult"),
+            ("appt_home", "Home Visit"),
+        ]
+    ),
+    "delivery_mode": _reply_buttons(
+        [
+            ("mode_delivery", "Home Delivery"),
+            ("mode_pickup", "Store Pickup"),
+        ]
+    ),
+    "order_type": _reply_buttons(
+        [
+            ("order_one_time", "One-Time Order"),
+            ("order_monthly", "Monthly Refill"),
+        ]
+    ),
+    "prescription_actions": _reply_buttons(
+        [
+            ("rx_order", "Order Medicines"),
+            ("rx_book", "Book Appointment"),
+            ("rx_staff", "Speak to Staff"),
+        ]
+    ),
+    "confirm_booking": _reply_buttons(
+        [
+            ("confirm_yes", "Confirm"),
+            ("confirm_edit", "Change Details"),
+            ("confirm_cancel", "Cancel"),
+        ]
+    ),
+}
+
+
+def get_preset_payload(preset: str) -> dict[str, Any]:
+    """Return a deep copy of a named Meta-compatible interactive preset."""
+    import copy
+
+    key = (preset or "").strip().lower()
+    if key not in PRESET_PAYLOADS:
+        raise ValueError(
+            f"Unknown preset '{preset}'. Allowed: {sorted(PRESET_PAYLOADS)}"
+        )
+    return copy.deepcopy(PRESET_PAYLOADS[key])
+
+
+def normalize_interactive_payload(
+    *,
+    preset: str | None = None,
+    option_type: str | None = None,
+    button_label: str | None = None,
+    buttons: list[dict[str, Any]] | None = None,
+    sections: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Normalize a preset or custom button/list payload to strict Meta WhatsApp limits."""
+    if preset and preset.strip():
+        return get_preset_payload(preset)
+
+    kind = (option_type or "").strip().lower()
+    if kind == "button":
+        if not isinstance(buttons, list) or not buttons:
+            raise ValueError("option_type='button' requires 1 to 3 buttons.")
+        pairs = [
+            (
+                str(b.get("id") or f"btn_{idx}"),
+                str(b.get("title") or ""),
+            )
+            for idx, b in enumerate(buttons, start=1)
+            if isinstance(b, dict)
+        ]
+        return _reply_buttons(pairs)
+
+    if kind == "list":
+        if not isinstance(sections, list) or not sections:
+            raise ValueError("option_type='list' requires 1 or more sections with rows.")
+        return _list_menu(button_label or "View options", sections)
+
+    raise ValueError("Provide a valid preset or option_type ('button' or 'list').")
+
 
 def build_interactive_payload(
     reply_text: str,
@@ -124,7 +226,7 @@ def build_interactive_payload(
     escalated: bool = False,
     ai_paused: bool = False,
 ) -> dict[str, Any] | None:
-    """Infer safe WhatsApp interactive buttons or list menu for an AI reply."""
+    """Fallback rule-based matcher when the AI didn't call set_interactive_options."""
     if not reply_text or escalated or ai_paused:
         return None
     if len(reply_text) > MAX_INTERACTIVE_BODY_LEN:
@@ -140,51 +242,53 @@ def build_interactive_payload(
     has_delivery = "delivery" in lower
     has_pickup = "pickup" in lower or "pick-up" in lower or "pick up" in lower
 
-    # 1. Explicit broad menu / greeting -> WhatsApp interactive List sheet
+    # 1. Broad service menu / greeting / "what we offer" -> interactive List sheet
+    menu_phrases = (
+        "how can i help",
+        "how can i assist",
+        "welcome to",
+        "what we offer",
+        "which service",
+        "like to explore",
+        "quick snapshot",
+        "services we offer",
+    )
     if (
-        ("how can i help" in lower or "how can i assist" in lower or "welcome to" in lower)
-        and (has_in_clinic or "appointment" in lower)
+        any(p in lower for p in menu_phrases)
+        and (has_in_clinic or "appointment" in lower or "clinic" in lower)
         and ("medicine" in lower or "order" in lower)
         and "prescription id" not in lower
     ):
-        return _list_menu("View options", MAIN_MENU_SECTIONS)
+        return get_preset_payload("main_menu")
 
     # 2. Prescription received / transcribed -> 3 quick next-step buttons
     if "prescription id" in lower and ("order" in lower or "appointment" in lower):
-        return _reply_buttons(
-            [
-                ("rx_order", "Order Medicines"),
-                ("rx_book", "Book Appointment"),
-                ("rx_staff", "Speak to Staff"),
-            ]
-        )
+        return get_preset_payload("prescription_actions")
 
-    # 3. Appointment type choice -> 3 reply buttons
+    # 3. Confirmation prompt before booking/ordering
+    confirm_phrases = (
+        "shall i confirm",
+        "please confirm",
+        "confirm these details",
+        "confirm this booking",
+        "confirm this order",
+        "go ahead and book",
+        "go ahead and place",
+        "would you like me to confirm",
+    )
+    if any(p in lower for p in confirm_phrases):
+        return get_preset_payload("confirm_booking")
+
+    # 4. Appointment type choice -> 3 reply buttons
     if has_in_clinic and has_video and has_home:
-        return _reply_buttons(
-            [
-                ("appt_in_clinic", "In-Clinic Visit"),
-                ("appt_video", "Video Consult"),
-                ("appt_home", "Home Visit"),
-            ]
-        )
+        return get_preset_payload("visit_type")
 
-    # 4. Delivery mode choice -> 2 reply buttons
+    # 5. Delivery mode choice -> 2 reply buttons
     if has_delivery and has_pickup and ("would you like" in lower or "prefer" in lower or "or" in lower):
-        return _reply_buttons(
-            [
-                ("mode_delivery", "Home Delivery"),
-                ("mode_pickup", "Store Pickup"),
-            ]
-        )
+        return get_preset_payload("delivery_mode")
 
-    # 5. Order frequency choice -> 2 reply buttons
+    # 6. Order frequency choice -> 2 reply buttons
     if has_one_time and has_monthly:
-        return _reply_buttons(
-            [
-                ("order_one_time", "One-Time Order"),
-                ("order_monthly", "Monthly Refill"),
-            ]
-        )
+        return get_preset_payload("order_type")
 
     return None

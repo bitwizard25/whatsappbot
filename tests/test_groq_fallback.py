@@ -34,9 +34,9 @@ def _build_toolkit(test_settings):
 
 def test_groq_tools_converts_all_nine_schemas():
     tools = groq_tools()
-    assert len(TOOL_SCHEMAS) == 9
-    assert len(tools) == 9
-    assert [t["type"] for t in tools] == ["function"] * 9
+    assert len(TOOL_SCHEMAS) == 10
+    assert len(tools) == 10
+    assert [t["type"] for t in tools] == ["function"] * 10
     assert [t["function"]["name"] for t in tools] == [s["name"] for s in TOOL_SCHEMAS]
     for converted, source in zip(tools, TOOL_SCHEMAS, strict=True):
         fn = converted["function"]
@@ -134,7 +134,7 @@ async def test_groq_agent_maps_history_skips_empty_and_injects_prescription_note
     assert body["model"] == "llama-3.3-70b-versatile"
     assert body["tool_choice"] == "auto"
     assert body["temperature"] == 0.3
-    assert len(body["tools"]) == 9
+    assert len(body["tools"]) == 10
 
     msgs = body["messages"]
     assert msgs[0]["role"] == "system"

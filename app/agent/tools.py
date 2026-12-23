@@ -6,6 +6,7 @@ from google.genai import types
 from app.db.repositories import Database
 from app.integrations.calendly import CalendlyError, CalendlySlotUnavailableError
 from app.services.clinic import ClinicService, ClinicValidationError
+from app.services.interactive import normalize_interactive_payload
 from app.services.pharmacy import PharmacyService, PharmacyValidationError
 from app.services.prescriptions import PrescriptionService
 
@@ -136,6 +137,67 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "parameters_json_schema": {"type": "object", "properties": {}, "required": []},
     },
     {
+        "name": "set_interactive_options",
+        "description": (
+            "Attach WhatsApp interactive reply buttons (1-3) or a list menu (1-10 rows) to this reply. "
+            "Prefer a preset when applicable: main_menu, visit_type, delivery_mode, order_type, "
+            "prescription_actions, or confirm_booking. Use option_type='button' or 'list' for custom "
+            "choices such as available video consultation slots."
+        ),
+        "parameters_json_schema": {
+            "type": "object",
+            "properties": {
+                "preset": {
+                    "type": "string",
+                    "enum": [
+                        "main_menu",
+                        "visit_type",
+                        "delivery_mode",
+                        "order_type",
+                        "prescription_actions",
+                        "confirm_booking",
+                    ],
+                },
+                "option_type": {"type": "string", "enum": ["button", "list"]},
+                "button_label": {"type": "string", "description": "Menu trigger button text (<=20 chars) for list menus."},
+                "buttons": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string"},
+                            "title": {"type": "string", "description": "Short button label (<=20 chars)."},
+                        },
+                        "required": ["id", "title"],
+                    },
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {"type": "string", "description": "Section title (<=24 chars)."},
+                            "rows": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {"type": "string"},
+                                        "title": {"type": "string", "description": "Option label (<=24 chars)."},
+                                        "description": {"type": "string", "description": "Optional short hint (<=72 chars)."},
+                                    },
+                                    "required": ["id", "title"],
+                                },
+                            },
+                        },
+                        "required": ["title", "rows"],
+                    },
+                },
+            },
+            "required": [],
+        },
+    },
+    {
         "name": "escalate_to_staff",
         "description": "Escalate the conversation to clinic or pharmacy staff for clinical advice or human assistance.",
         "parameters_json_schema": {
@@ -174,6 +236,13 @@ class AgentToolkit:
         self.clinic = clinic
         self.pharmacy = pharmacy
         self.prescriptions = prescriptions
+        self._pending_interactive: dict[int, dict[str, Any]] = {}
+
+    def clear_interactive(self, conversation_id: int) -> None:
+        self._pending_interactive.pop(conversation_id, None)
+
+    def pop_interactive(self, conversation_id: int) -> dict[str, Any] | None:
+        return self._pending_interactive.pop(conversation_id, None)
 
     async def execute(
         self,
@@ -259,6 +328,17 @@ class AgentToolkit:
             if tool_name == "get_my_status":
                 status = self.db.get_patient_status(patient_phone)
                 return {"ok": True, **status}
+
+            if tool_name == "set_interactive_options":
+                payload = normalize_interactive_payload(
+                    preset=args.get("preset"),
+                    option_type=args.get("option_type"),
+                    button_label=args.get("button_label"),
+                    buttons=args.get("buttons"),
+                    sections=args.get("sections"),
+                )
+                self._pending_interactive[conversation_id] = payload
+                return {"ok": True, "interactive": payload}
 
             if tool_name == "escalate_to_staff":
                 reason = str(args.get("reason", "Customer requested staff assistance"))

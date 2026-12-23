@@ -98,6 +98,7 @@ class ChatService:
                     break
 
         business_settings = self.db.get_all_settings()
+        self.toolkit.clear_interactive(conversation["id"])
 
         try:
             reply_text = await self.agent.generate_reply(
@@ -123,11 +124,17 @@ class ChatService:
             text=reply_text,
         )
         updated_conv = self.db.get_conversation(conversation["id"]) or conversation
-        interactive = build_interactive_payload(
-            reply_text,
-            escalated=bool(updated_conv.get("escalated")),
-            ai_paused=bool(updated_conv.get("ai_paused")),
-        )
+        ai_interactive = self.toolkit.pop_interactive(conversation["id"])
+        is_escalated = bool(updated_conv.get("escalated"))
+        is_paused = bool(updated_conv.get("ai_paused"))
+        if is_escalated or is_paused or len(reply_text) > 1024:
+            interactive = None
+        else:
+            interactive = ai_interactive or build_interactive_payload(
+                reply_text,
+                escalated=is_escalated,
+                ai_paused=is_paused,
+            )
         return {
             "status": "replied",
             "conversation_id": conversation["id"],

@@ -168,25 +168,53 @@ class LocalDemoAgent:
                 conversation_id=conversation_id,
             )
             slots = [s["start_time"] for s in slots_res.get("slots", [])[:3]]
+            if slots:
+                await toolkit.execute(
+                    "set_interactive_options",
+                    {
+                        "option_type": "button",
+                        "buttons": [
+                            {"id": f"slot_{idx}", "title": slot[:16].replace("T", " ")}
+                            for idx, slot in enumerate(slots, start=1)
+                        ],
+                    },
+                    patient_phone=patient_phone,
+                    conversation_id=conversation_id,
+                )
             return (
                 f"For an Online Video Consultation at {clinic_name}, open Calendly slots include: "
-                f"{', '.join(slots)}. Please share your full name, email address, preferred slot, and reason."
+                f"{', '.join(slots)}. Tap a slot below or share your name, email, and reason."
             )
 
         if "monthly" in lower:
+            await toolkit.execute(
+                "set_interactive_options",
+                {"preset": "delivery_mode"},
+                patient_phone=patient_phone,
+                conversation_id=conversation_id,
+            )
             return (
                 "I can set up your Monthly Medicine Order! Please share your name, medicine list "
-                "(or upload a prescription), and whether you prefer home delivery (with address) or pickup."
+                "(or upload a prescription), and choose delivery or pickup below."
             )
 
-        rx_note = ""
         if prescription_attachment is not None:
             rx_meta, _ = prescription_attachment
-            rx_note = f" (Prescription #{rx_meta['id']} received and saved.)"
+            await toolkit.execute(
+                "set_interactive_options",
+                {"preset": "prescription_actions"},
+                patient_phone=patient_phone,
+                conversation_id=conversation_id,
+            )
+            return (
+                f"Welcome to {clinic_name}! (Prescription #{rx_meta['id']} received and saved.)\n"
+                "Choose what you'd like to do next below."
+            )
 
-        return (
-            f"Welcome to {clinic_name}!{rx_note} I can help with:\n"
-            "1. Clinic: In-Clinic Appointment, Online Video Consultation, or Home Visit\n"
-            "2. Medical Shop: One-Time Online Order or Monthly Medicine Order\n"
-            "(Demo mode active: set GEMINI_API_KEY in .env for full natural-language AI tool calling.)"
+        await toolkit.execute(
+            "set_interactive_options",
+            {"preset": "main_menu"},
+            patient_phone=patient_phone,
+            conversation_id=conversation_id,
         )
+        return f"Welcome to {clinic_name}! Tap **View options** below to get started."

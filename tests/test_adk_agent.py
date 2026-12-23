@@ -45,6 +45,7 @@ def test_build_adk_agent_returns_configured_llm_agent(test_settings):
         "create_medicine_order",
         "create_monthly_order",
         "get_my_status",
+        "set_interactive_options",
         "escalate_to_staff",
     }
 
