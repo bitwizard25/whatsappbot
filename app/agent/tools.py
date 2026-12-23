@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 from google.genai import types
@@ -8,6 +9,9 @@ from app.services.clinic import ClinicService, ClinicValidationError
 from app.services.pharmacy import PharmacyService, PharmacyValidationError
 from app.services.prescriptions import PrescriptionService
 
+logger = logging.getLogger(__name__)
+INTERNAL_SETTING_KEYS = {"calendly_video_event_type_uri"}
+
 TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "name": "get_business_info",
@@ -16,7 +20,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "check_video_slots",
-        "description": "Check open Calendly slots for Online Video Consultation starting from start_date (YYYY-MM-DD).",
+        "description": "Check open slots for Online Video Consultation starting from start_date (YYYY-MM-DD).",
         "parameters_json_schema": {
             "type": "object",
             "properties": {
@@ -28,12 +32,12 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "book_video_consultation",
-        "description": "Book an Online Video Consultation on Calendly on behalf of the patient and return the video meeting link.",
+        "description": "Book an Online Video Consultation on behalf of the patient and return the video meeting link.",
         "parameters_json_schema": {
             "type": "object",
             "properties": {
                 "name": {"type": "string"},
-                "email": {"type": "string", "description": "Patient email address required for Calendly invite."},
+                "email": {"type": "string", "description": "Patient email address required for sending the video meeting link."},
                 "start_time": {"type": "string", "description": "ISO 8601 UTC slot start_time from check_video_slots."},
                 "reason": {"type": "string"},
                 "prescription_id": {"type": "integer"},
@@ -180,7 +184,12 @@ class AgentToolkit:
     ) -> dict[str, Any]:
         try:
             if tool_name == "get_business_info":
-                return {"ok": True, "settings": self.db.get_all_settings()}
+                public_settings = {
+                    k: v
+                    for k, v in self.db.get_all_settings().items()
+                    if k not in INTERNAL_SETTING_KEYS
+                }
+                return {"ok": True, "settings": public_settings}
 
             if tool_name == "check_video_slots":
                 slots = await self.clinic.check_video_slots(
@@ -263,11 +272,21 @@ class AgentToolkit:
 
             return {"ok": False, "error": f"Unknown tool: {tool_name}"}
 
+        except CalendlySlotUnavailableError as exc:
+            return {"ok": False, "error": str(exc)}
+        except CalendlyError:
+            logger.exception("Calendly error while executing tool %s", tool_name)
+            return {
+                "ok": False,
+                "error": (
+                    "Online video consultation scheduling is temporarily unavailable for instant booking. "
+                    "Politely offer to collect the patient's preferred time and connect them with clinic staff, "
+                    "or help book an in-clinic appointment or home visit instead. Do not mention technical or setup details."
+                ),
+            }
         except (
             ClinicValidationError,
             PharmacyValidationError,
-            CalendlySlotUnavailableError,
-            CalendlyError,
             KeyError,
             TypeError,
             ValueError,

@@ -34,7 +34,7 @@ def build_adk_tools(toolkit: AgentToolkit) -> list[Callable[..., Any]]:
         tool_context: ToolContext,
         days: int = 3,
     ) -> dict[str, Any]:
-        """Check open Calendly slots for an Online Video Consultation.
+        """Check open slots for an Online Video Consultation.
 
         Args:
             start_date: Start date in YYYY-MM-DD format.
@@ -55,11 +55,11 @@ def build_adk_tools(toolkit: AgentToolkit) -> list[Callable[..., Any]]:
         tool_context: ToolContext,
         prescription_id: int | None = None,
     ) -> dict[str, Any]:
-        """Book an Online Video Consultation on Calendly and return the video meeting link.
+        """Book an Online Video Consultation and return the video meeting link.
 
         Args:
             name: Patient full name.
-            email: Patient email address required by Calendly.
+            email: Patient email address required for sending the video meeting link.
             start_time: ISO 8601 UTC slot start_time from check_video_slots.
             reason: Reason for consultation.
             prescription_id: Optional uploaded prescription ID to attach.
@@ -268,6 +268,7 @@ def build_adk_agent(
         description="WhatsApp Business AI Assistant for Clinic appointments and Medical Shop orders.",
         instruction=build_system_prompt(business_settings),
         tools=build_adk_tools(toolkit),
+        generate_content_config=types.GenerateContentConfig(temperature=0.3),
     )
 
 

@@ -140,8 +140,8 @@ def create_app(
             raise RuntimeError(
                 "WHATSAPP_APP_SECRET must be configured in production for webhook signature verification."
             )
-        if not resolved_settings.gemini_api_key:
-            logger.warning("GEMINI_API_KEY is empty in production; AI replies will fail unless mocks are enabled.")
+        if not resolved_settings.gemini_api_key and not resolved_settings.groq_api_key:
+            logger.warning("Neither GEMINI_API_KEY nor GROQ_API_KEY is set in production; AI replies will fail unless mocks are enabled.")
     app = FastAPI(title="Clinic & Medical Shop WhatsApp AI Assistant", version="0.1.0")
     app.state.settings = resolved_settings
     app.state.admin_password_hash = resolved_settings.resolved_admin_password_hash()
