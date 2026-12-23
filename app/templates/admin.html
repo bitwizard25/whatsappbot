@@ -1,0 +1,651 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Clinic & Medical Shop{% endblock %}
+{% block body %}
+<header>
+  <div class="brand">CarePlus Clinic &amp; Medical Shop — Admin</div>
+  <nav>
+    <a href="/admin">Dashboard</a>
+    <a href="/simulator">Chat Simulator</a>
+    <form method="post" action="/logout" style="margin:0;">
+      <button class="btn btn-outline" type="submit">Logout</button>
+    </form>
+  </nav>
+</header>
+<main>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('appointments', this)">Appointments</button>
+    <button class="tab-btn" onclick="showTab('orders', this)">Orders &amp; Monthly Refills</button>
+    <button class="tab-btn" onclick="showTab('prescriptions', this)">Prescriptions</button>
+    <button class="tab-btn" onclick="showTab('chats', this)">Conversations</button>
+    <button class="tab-btn" onclick="showTab('settings', this)">Business Settings</button>
+  </div>
+
+  <section id="tab-appointments" class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+      <h3 style="margin:0;">Clinic Appointments</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <select id="filter-appt-type" style="width:auto;" onchange="loadAppointments()">
+          <option value="">All types</option>
+          <option value="in_clinic">In-Clinic</option>
+          <option value="video">Video</option>
+          <option value="home_visit">Home Visit</option>
+        </select>
+        <select id="filter-appt-status" style="width:auto;" onchange="loadAppointments()">
+          <option value="">All statuses</option>
+          <option value="confirmed">confirmed</option>
+          <option value="pending">pending</option>
+          <option value="completed">completed</option>
+          <option value="cancelled">cancelled</option>
+        </select>
+      </div>
+    </div>
+    <div id="appointments-error" class="status-err hidden" style="margin-bottom:8px;"></div>
+    <div id="appointments-body">Loading...</div>
+  </section>
+
+  <section id="tab-orders" class="card hidden">
+    <div id="orders-error" class="status-err hidden" style="margin-bottom:8px;"></div>
+    <h3 style="margin-top:0;">Due Monthly Refills</h3>
+    <div id="due-orders-body" style="margin-bottom:20px;">Loading...</div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+      <h3 style="margin:0;">All Medicine Orders</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <select id="filter-order-type" style="width:auto;" onchange="loadOrders()">
+          <option value="">All types</option>
+          <option value="one_time">One-Time</option>
+          <option value="monthly">Monthly</option>
+        </select>
+        <select id="filter-order-status" style="width:auto;" onchange="loadOrders()">
+          <option value="">All statuses</option>
+          <option value="pending">pending</option>
+          <option value="confirmed">confirmed</option>
+          <option value="dispatched">dispatched</option>
+          <option value="delivered">delivered</option>
+          <option value="cancelled">cancelled</option>
+        </select>
+      </div>
+    </div>
+    <div id="orders-body">Loading...</div>
+  </section>
+
+  <section id="tab-prescriptions" class="card hidden">
+    <h3 style="margin-top:0;">Uploaded Prescriptions</h3>
+    <div id="prescriptions-error" class="status-err hidden" style="margin-bottom:8px;"></div>
+    <div id="prescriptions-body">Loading...</div>
+  </section>
+
+  <section id="tab-chats" class="card hidden">
+    <h3 style="margin-top:0;">Patient Conversations</h3>
+    <div id="chats-error" class="status-err hidden" style="margin-bottom:8px;"></div>
+    <div id="chats-list" style="margin-bottom:16px;">Loading...</div>
+    <div id="chat-detail" class="hidden" style="border-top:1px solid var(--border); padding-top:12px;"></div>
+  </section>
+
+  <section id="tab-settings" class="card hidden">
+    <h3 style="margin-top:0;">Business &amp; Calendly Settings</h3>
+    <form id="settings-form" style="display:grid; gap:10px; max-width:720px;">
+      <label>Clinic Name <input id="set-clinic-name" /></label>
+      <label>Clinic Hours <input id="set-clinic-hours" /></label>
+      <label>Pharmacy Hours <input id="set-pharmacy-hours" /></label>
+      <label>Clinic Address <input id="set-clinic-address" /></label>
+      <label>Delivery Areas <input id="set-delivery-areas" /></label>
+      <label>Calendly Video Event Type URI <input id="set-calendly-uri" placeholder="https://api.calendly.com/event_types/..." /></label>
+      <label>Doctors &amp; Fees (JSON) <textarea id="set-doctors" rows="4" style="font-family:monospace;"></textarea></label>
+      <label>FAQs (JSON) <textarea id="set-faqs" rows="4" style="font-family:monospace;"></textarea></label>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="btn" type="submit">Save Settings</button>
+        <span id="settings-status" style="font-weight:600;"></span>
+      </div>
+    </form>
+  </section>
+</main>
+<script>
+const APPT_STATUSES = ['confirmed', 'pending', 'completed', 'cancelled'];
+const ORDER_STATUSES = ['pending', 'confirmed', 'dispatched', 'delivered', 'cancelled'];
+
+function showTab(name, btn) {
+  document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (name === 'appointments') loadAppointments();
+  else if (name === 'orders') loadOrders();
+  else if (name === 'prescriptions') loadPrescriptions();
+  else if (name === 'chats') loadConversations();
+  else if (name === 'settings') loadSettings();
+}
+
+function el(tag, text, attrs = {}) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+
+function safeHttpUrl(url) {
+  if (!url || typeof url !== 'string') return null;
+  try {
+    const parsed = new URL(url.trim(), window.location.origin);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch (_) {}
+  return null;
+}
+
+async function fetchJson(url, opts = {}) {
+  const res = await fetch(url, opts);
+  if (res.status === 401) {
+    window.location.href = '/login';
+    throw new Error('Session expired. Redirecting to login...');
+  }
+  const rawText = await res.text();
+  let data = null;
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch (_) {
+      data = null;
+    }
+  }
+  if (!res.ok) {
+    let detail = data && (data.detail || data.message || data.error);
+    if (Array.isArray(detail)) {
+      detail = detail.map(item => (item && item.msg) ? item.msg : JSON.stringify(item)).join('; ');
+    }
+    const msg = detail || rawText.trim().slice(0, 200) || `Request failed (${res.status})`;
+    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+  }
+  return data ?? {};
+}
+
+function setSectionError(id, message) {
+  const node = document.getElementById(id);
+  if (!node) return;
+  if (message) {
+    node.textContent = message;
+    node.classList.remove('hidden');
+  } else {
+    node.textContent = '';
+    node.classList.add('hidden');
+  }
+}
+
+function makePatientCell(name, phone, fallback = '') {
+  const wrap = el('div');
+  if (name && phone) {
+    wrap.appendChild(el('div', name));
+    wrap.appendChild(el('div', phone, { style: 'color:var(--muted); font-size:0.84rem;' }));
+  } else {
+    wrap.textContent = name || phone || fallback || '-';
+  }
+  return wrap;
+}
+
+function makeSelect(options, selected, onChange) {
+  const sel = el('select', '', { style: 'width:auto; min-width:120px;' });
+  options.forEach(opt => {
+    const o = el('option', opt, { value: opt });
+    if (opt === selected) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.onchange = () => onChange(sel.value, sel);
+  return sel;
+}
+
+function makeTable(headers, rows) {
+  const wrap = el('div', '', { class: 'table-wrap' });
+  const table = el('table');
+  const thead = el('thead');
+  const htr = el('tr');
+  headers.forEach(h => htr.appendChild(el('th', h)));
+  thead.appendChild(htr);
+  table.appendChild(thead);
+  const tbody = el('tbody');
+  rows.forEach(cells => {
+    const tr = el('tr');
+    cells.forEach(c => {
+      const td = el('td');
+      if (c instanceof Node) td.appendChild(c); else td.textContent = c ?? '';
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  return wrap;
+}
+
+async function loadAppointments() {
+  const params = new URLSearchParams();
+  const typeVal = document.getElementById('filter-appt-type').value;
+  const statusVal = document.getElementById('filter-appt-status').value;
+  if (typeVal) params.set('appointment_type', typeVal);
+  if (statusVal) params.set('status_filter', statusVal);
+  const qs = params.toString() ? '?' + params.toString() : '';
+  const box = document.getElementById('appointments-body');
+
+  let data;
+  try {
+    setSectionError('appointments-error', '');
+    data = await fetchJson('/api/admin/appointments' + qs);
+  } catch (err) {
+    setSectionError('appointments-error', `Failed to load appointments: ${err.message}`);
+    box.innerHTML = '';
+    return;
+  }
+
+  const appointments = Array.isArray(data.appointments) ? data.appointments : [];
+  box.innerHTML = '';
+  if (!appointments.length) { box.appendChild(el('p', 'No appointments match this filter.')); return; }
+
+  const rows = appointments.map(a => {
+    const statusSel = makeSelect(APPT_STATUSES, a.status, async (newStatus, sel) => {
+      sel.disabled = true;
+      try {
+        setSectionError('appointments-error', '');
+        await fetchJson(`/api/admin/appointments/${a.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: newStatus }),
+        });
+        await loadAppointments();
+      } catch (err) {
+        sel.value = a.status;
+        sel.disabled = false;
+        setSectionError('appointments-error', `Failed to update appointment #${a.id}: ${err.message}`);
+      }
+    });
+
+    const linkWrap = el('div', '', { style: 'display:grid; gap:4px;' });
+    if (a.video_join_url) {
+      const safeUrl = safeHttpUrl(a.video_join_url);
+      if (safeUrl) {
+        linkWrap.appendChild(el('a', 'Join Meet', {
+          href: safeUrl,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        }));
+      } else {
+        linkWrap.appendChild(el('span', 'Invalid URL blocked', { class: 'status-err' }));
+      }
+    }
+    if (a.appointment_type === 'video') {
+      const editBtn = el('button', a.video_join_url ? 'Edit Link' : 'Add Link', { class: 'btn btn-outline', style: 'padding:3px 8px; font-size:0.78rem;' });
+      editBtn.onclick = async () => {
+        const nextUrl = prompt('Enter video meeting join URL (https://...):', a.video_join_url || '');
+        if (nextUrl === null) return;
+        const trimmed = nextUrl.trim();
+        if (trimmed && !safeHttpUrl(trimmed)) {
+          setSectionError('appointments-error', 'Video join URL must use http:// or https://.');
+          return;
+        }
+        editBtn.disabled = true;
+        try {
+          setSectionError('appointments-error', '');
+          await fetchJson(`/api/admin/appointments/${a.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ video_join_url: trimmed }),
+          });
+          await loadAppointments();
+        } catch (err) {
+          editBtn.disabled = false;
+          setSectionError('appointments-error', `Failed to update video link for #${a.id}: ${err.message}`);
+        }
+      };
+      linkWrap.appendChild(editBtn);
+    } else if (!a.video_join_url) {
+      linkWrap.textContent = '-';
+    }
+
+    const rx = a.prescription_id
+      ? el('a', 'View Rx #' + a.prescription_id, {
+          href: '/api/admin/prescriptions/' + a.prescription_id + '/file',
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        })
+      : '-';
+
+    const details = [a.reason];
+    if (a.address) details.push('Addr: ' + a.address + (a.landmark ? ` (${a.landmark})` : ''));
+    if (a.doctor_name) details.push('Dr: ' + a.doctor_name);
+
+    return [
+      a.id,
+      makePatientCell(a.patient_name, a.patient_phone),
+      a.appointment_type,
+      a.scheduled_at,
+      details.join(' | '),
+      statusSel,
+      linkWrap,
+      rx,
+    ];
+  });
+  box.appendChild(makeTable(['ID', 'Patient', 'Type', 'Scheduled', 'Details', 'Status', 'Video Link', 'Prescription'], rows));
+}
+
+async function loadOrders() {
+  const params = new URLSearchParams();
+  const typeVal = document.getElementById('filter-order-type').value;
+  const statusVal = document.getElementById('filter-order-status').value;
+  if (typeVal) params.set('order_type', typeVal);
+  if (statusVal) params.set('status_filter', statusVal);
+  const qs = params.toString() ? '?' + params.toString() : '';
+
+  const dueBox = document.getElementById('due-orders-body');
+  const box = document.getElementById('orders-body');
+
+  let allData, dueData;
+  try {
+    setSectionError('orders-error', '');
+    [allData, dueData] = await Promise.all([
+      fetchJson('/api/admin/orders' + qs),
+      fetchJson('/api/admin/orders/due-monthly'),
+    ]);
+  } catch (err) {
+    setSectionError('orders-error', `Failed to load orders: ${err.message}`);
+    dueBox.innerHTML = '';
+    box.innerHTML = '';
+    return;
+  }
+
+  const dueOrders = Array.isArray(dueData.orders) ? dueData.orders : [];
+  dueBox.innerHTML = '';
+  if (!dueOrders.length) { dueBox.appendChild(el('p', 'No monthly refills currently due.')); }
+  else {
+    dueBox.appendChild(makeTable(['ID', 'Patient', 'Items', 'Next Refill', 'Status'], dueOrders.map(o => [
+      o.id,
+      makePatientCell(o.patient_name, o.patient_phone),
+      o.items.map(i => `${i.name} (${i.quantity})`).join(', '),
+      o.next_refill_date,
+      o.status,
+    ])));
+  }
+
+  const allOrders = Array.isArray(allData.orders) ? allData.orders : [];
+  box.innerHTML = '';
+  if (!allOrders.length) { box.appendChild(el('p', 'No orders match this filter.')); return; }
+  box.appendChild(makeTable(['ID', 'Patient', 'Type', 'Mode', 'Items', 'Refill', 'Status', 'Rx'], allOrders.map(o => {
+    const statusSel = makeSelect(ORDER_STATUSES, o.status, async (newStatus, sel) => {
+      sel.disabled = true;
+      try {
+        setSectionError('orders-error', '');
+        await fetchJson(`/api/admin/orders/${o.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: newStatus }),
+        });
+        await loadOrders();
+      } catch (err) {
+        sel.value = o.status;
+        sel.disabled = false;
+        setSectionError('orders-error', `Failed to update order #${o.id}: ${err.message}`);
+      }
+    });
+    const modeText = o.delivery_address ? `${o.delivery_mode} (${o.delivery_address})` : o.delivery_mode;
+    return [
+      o.id,
+      makePatientCell(o.patient_name, o.patient_phone),
+      o.order_type,
+      modeText,
+      o.items.map(i => `${i.name} (${i.quantity})`).join(', '),
+      o.next_refill_date || '-',
+      statusSel,
+      o.prescription_id ? el('a', 'Rx #' + o.prescription_id, {
+        href: '/api/admin/prescriptions/' + o.prescription_id + '/file',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      }) : '-',
+    ];
+  })));
+}
+
+async function loadPrescriptions() {
+  const box = document.getElementById('prescriptions-body');
+  let data;
+  try {
+    setSectionError('prescriptions-error', '');
+    data = await fetchJson('/api/admin/prescriptions');
+  } catch (err) {
+    setSectionError('prescriptions-error', `Failed to load prescriptions: ${err.message}`);
+    box.innerHTML = '';
+    return;
+  }
+
+  const prescriptions = Array.isArray(data.prescriptions) ? data.prescriptions : [];
+  box.innerHTML = '';
+  if (!prescriptions.length) { box.appendChild(el('p', 'No prescriptions uploaded yet.')); return; }
+  box.appendChild(makeTable(['ID', 'Patient', 'MIME', 'Notes', 'Linked To', 'File'], prescriptions.map(rx => [
+    rx.id,
+    makePatientCell(rx.patient_name, rx.patient_phone, rx.patient_id),
+    rx.mime_type,
+    rx.notes || '-',
+    rx.linked_type ? `${rx.linked_type} #${rx.linked_id}` : 'Unlinked',
+    el('a', 'View File', {
+      href: `/api/admin/prescriptions/${rx.id}/file`,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    }),
+  ])));
+}
+
+async function loadConversations() {
+  const box = document.getElementById('chats-list');
+  let data;
+  try {
+    setSectionError('chats-error', '');
+    data = await fetchJson('/api/admin/conversations');
+  } catch (err) {
+    setSectionError('chats-error', `Failed to load conversations: ${err.message}`);
+    box.innerHTML = '';
+    return;
+  }
+
+  const conversations = Array.isArray(data.conversations) ? data.conversations : [];
+  box.innerHTML = '';
+  if (!conversations.length) { box.appendChild(el('p', 'No conversations yet.')); return; }
+  conversations.forEach(c => {
+    const stateLabel = c.escalated ? 'ESCALATED' : (c.ai_paused ? 'AI PAUSED' : 'Active');
+    const who = c.patient_name ? `${c.patient_name} (${c.patient_phone})` : c.patient_phone;
+    const btn = el('button', `${who} — ${stateLabel}`, {
+      class: 'btn btn-outline',
+      style: c.escalated ? 'margin:4px; border-color:var(--danger); color:var(--danger);' : 'margin:4px;',
+    });
+    btn.onclick = () => openConversation(c.id);
+    box.appendChild(btn);
+  });
+}
+
+async function openConversation(id, statusNote = null) {
+  const detail = document.getElementById('chat-detail');
+  let data;
+  try {
+    setSectionError('chats-error', '');
+    data = await fetchJson('/api/admin/conversations/' + id);
+  } catch (err) {
+    setSectionError('chats-error', `Failed to load conversation #${id}: ${err.message}`);
+    return;
+  }
+
+  detail.classList.remove('hidden');
+  detail.innerHTML = '';
+  const conv = data.conversation;
+
+  const header = el('div', '', { style: 'display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;' });
+  const pauseBtn = el('button', conv.ai_paused ? 'Resume AI' : 'Pause AI (Takeover)', { class: 'btn btn-outline' });
+  pauseBtn.onclick = async () => {
+    pauseBtn.disabled = true;
+    try {
+      await fetchJson(`/api/admin/conversations/${id}/pause`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ai_paused: !conv.ai_paused })
+      });
+      await loadConversations();
+      await openConversation(id, {
+        text: conv.ai_paused ? 'AI resumed for this conversation.' : 'AI paused for staff takeover.',
+        isError: false,
+      });
+    } catch (err) {
+      pauseBtn.disabled = false;
+      await openConversation(id, { text: `Failed to update AI state: ${err.message}`, isError: true });
+    }
+  };
+  header.appendChild(pauseBtn);
+
+  if (conv.escalated) {
+    const resolveBtn = el('button', 'Resolve & Resume AI', { class: 'btn' });
+    resolveBtn.onclick = async () => {
+      resolveBtn.disabled = true;
+      try {
+        await fetchJson(`/api/admin/conversations/${id}/pause`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ai_paused: false, escalated: false })
+        });
+        await loadConversations();
+        await openConversation(id, { text: 'Escalation resolved and AI resumed.', isError: false });
+      } catch (err) {
+        resolveBtn.disabled = false;
+        await openConversation(id, { text: `Failed to resolve escalation: ${err.message}`, isError: true });
+      }
+    };
+    header.appendChild(resolveBtn);
+    header.appendChild(el('span', `Escalation reason: ${conv.escalation_reason || 'N/A'}`, { style: 'color:var(--danger); font-weight:600;' }));
+  }
+  detail.appendChild(header);
+
+  const log = el('div', '', { style: 'margin:12px 0; display:grid; gap:6px; max-height:320px; overflow-y:auto;' });
+  const messages = Array.isArray(data.messages) ? data.messages : [];
+  messages.forEach(m => {
+    const bubble = el('div', `[${m.sender}] ${m.text}`, {
+      class: 'chat-bubble',
+      style: 'padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:' + (m.sender === 'patient' ? '#f8fafc' : (m.sender === 'staff' ? '#fef3c7' : '#ccfbf1')) + ';'
+    });
+    log.appendChild(bubble);
+  });
+  detail.appendChild(log);
+  log.scrollTop = log.scrollHeight;
+
+  const replyStatus = el('div', '', { style: 'font-size:0.85rem; margin-top:6px;' });
+  if (statusNote && statusNote.text) {
+    replyStatus.textContent = statusNote.text;
+    replyStatus.className = statusNote.isError ? 'status-err' : 'status-ok';
+  }
+  const input = el('input', '', { placeholder: 'Reply as clinic staff...' });
+  const sendBtn = el('button', 'Send Staff Reply', { class: 'btn', style: 'margin-top:8px;' });
+  let sendingReply = false;
+  const submitReply = async () => {
+    if (sendingReply) return;
+    const text = input.value.trim();
+    if (!text) return;
+    sendingReply = true;
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending...';
+    replyStatus.textContent = '';
+    replyStatus.className = '';
+    try {
+      const replyData = await fetchJson(`/api/admin/conversations/${id}/reply`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      let note;
+      if (replyData.whatsapp_error) {
+        note = { text: `Saved locally, WhatsApp error: ${replyData.whatsapp_error}`, isError: true };
+      } else if (replyData.whatsapp_sent) {
+        note = { text: 'Sent to WhatsApp and saved.', isError: false };
+      } else {
+        note = { text: 'Saved in dashboard (WhatsApp client not configured).', isError: false };
+      }
+      await openConversation(id, note);
+    } catch (err) {
+      replyStatus.textContent = `Failed to send staff reply: ${err.message}`;
+      replyStatus.className = 'status-err';
+      sendingReply = false;
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send Staff Reply';
+    }
+  };
+  sendBtn.onclick = submitReply;
+  input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); submitReply(); } };
+
+  detail.appendChild(input);
+  detail.appendChild(sendBtn);
+  detail.appendChild(replyStatus);
+}
+
+async function loadSettings() {
+  const statusEl = document.getElementById('settings-status');
+  try {
+    const data = await fetchJson('/api/admin/settings');
+    const s = data.settings || {};
+    document.getElementById('set-clinic-name').value = s.clinic_name || '';
+    document.getElementById('set-clinic-hours').value = s.clinic_hours || '';
+    document.getElementById('set-pharmacy-hours').value = s.pharmacy_hours || '';
+    document.getElementById('set-clinic-address').value = s.clinic_address || '';
+    document.getElementById('set-delivery-areas').value = s.delivery_areas || '';
+    document.getElementById('set-calendly-uri').value = s.calendly_video_event_type_uri || '';
+    document.getElementById('set-doctors').value = JSON.stringify(s.doctors || [], null, 2);
+    document.getElementById('set-faqs').value = JSON.stringify(s.faqs || [], null, 2);
+    if (statusEl.classList.contains('status-err')) {
+      statusEl.textContent = '';
+      statusEl.className = '';
+    }
+  } catch (err) {
+    statusEl.className = 'status-err';
+    statusEl.textContent = `Failed to load settings: ${err.message}`;
+  }
+}
+
+document.getElementById('settings-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const statusEl = document.getElementById('settings-status');
+  const saveBtn = e.target.querySelector('button[type="submit"]');
+  let doctors, faqs;
+  try {
+    doctors = JSON.parse(document.getElementById('set-doctors').value || '[]');
+    faqs = JSON.parse(document.getElementById('set-faqs').value || '[]');
+  } catch (err) {
+    statusEl.className = 'status-err';
+    statusEl.textContent = 'Invalid JSON in Doctors or FAQs.';
+    return;
+  }
+  if (!Array.isArray(doctors) || !Array.isArray(faqs)) {
+    statusEl.className = 'status-err';
+    statusEl.textContent = 'Doctors and FAQs must be JSON arrays.';
+    return;
+  }
+  saveBtn.disabled = true;
+  statusEl.className = '';
+  statusEl.textContent = 'Saving...';
+  try {
+    await fetchJson('/api/admin/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        clinic_name: document.getElementById('set-clinic-name').value,
+        clinic_hours: document.getElementById('set-clinic-hours').value,
+        pharmacy_hours: document.getElementById('set-pharmacy-hours').value,
+        clinic_address: document.getElementById('set-clinic-address').value,
+        delivery_areas: document.getElementById('set-delivery-areas').value,
+        calendly_video_event_type_uri: document.getElementById('set-calendly-uri').value,
+        doctors,
+        faqs
+      })
+    });
+    statusEl.className = 'status-ok';
+    statusEl.textContent = 'Saved!';
+  } catch (err) {
+    statusEl.className = 'status-err';
+    statusEl.textContent = `Save failed: ${err.message}`;
+  } finally {
+    saveBtn.disabled = false;
+  }
+};
+
+loadAppointments();
+loadOrders();
+loadPrescriptions();
+loadConversations();
+loadSettings();
+</script>
+{% endblock %}

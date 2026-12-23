@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}WhatsApp Chat Simulator — Clinic & Medical Shop{% endblock %}
+{% block body %}
+<header>
+  <div class="brand">CarePlus Clinic &amp; Medical Shop — Local Chat Simulator</div>
+  <nav>
+    <a href="/admin">Dashboard</a>
+    <a href="/simulator">Chat Simulator</a>
+    <form method="post" action="/logout" style="margin:0;">
+      <button class="btn btn-outline" type="submit">Logout</button>
+    </form>
+  </nav>
+</header>
+<main style="max-width: 760px;">
+  <div class="card" style="display:grid; gap:10px;">
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+      <label>Customer Phone <input id="sim-phone" value="+919876543210" /></label>
+      <label>Customer Name <input id="sim-name" value="Asha" /></label>
+    </div>
+    <div id="sim-log" style="min-height: 240px; max-height: 380px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: grid; gap: 8px; background: #f8fafc;"></div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <input id="sim-file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" style="max-width: 280px;" />
+      <span id="sim-rx-status" style="color: var(--muted); font-size: 0.88rem;"></span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <input id="sim-msg" placeholder="Type a patient/customer message..." />
+      <button id="sim-send" class="btn" type="button">Send</button>
+    </div>
+  </div>
+</main>
+<script>
+let pendingRxId = null;
+let inFlight = false;
+
+function appendBubble(sender, text) {
+  const log = document.getElementById('sim-log');
+  const row = document.createElement('div');
+  row.className = 'chat-bubble';
+  row.style.padding = '8px 12px';
+  row.style.borderRadius = '8px';
+  row.style.background = sender === 'patient' ? '#ccfbf1' : (sender === 'error' ? '#fee2e2' : '#ffffff');
+  row.style.border = sender === 'error' ? '1px solid #fecaca' : '1px solid #e2e8f0';
+  row.textContent = `[${sender}] ${text}`;
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function readJsonResponse(res) {
+  if (res.status === 401) {
+    window.location.href = '/login';
+    throw new Error('Session expired. Redirecting to login...');
+  }
+  const rawText = await res.text();
+  let data = null;
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch (_) {
+      data = null;
+    }
+  }
+  if (!res.ok) {
+    let detail = data && (data.detail || data.message || data.error);
+    if (Array.isArray(detail)) {
+      detail = detail.map(item => (item && item.msg) ? item.msg : JSON.stringify(item)).join('; ');
+    }
+    const msg = detail || rawText.trim().slice(0, 200) || `Request failed (${res.status})`;
+    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+  }
+  return data ?? {};
+}
+
+function setSendingState(busy) {
+  inFlight = busy;
+  document.getElementById('sim-send').disabled = busy;
+}
+
+document.getElementById('sim-file').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const rxStatus = document.getElementById('sim-rx-status');
+  rxStatus.className = '';
+  rxStatus.style.color = 'var(--muted)';
+  rxStatus.textContent = 'Uploading...';
+  setSendingState(true);
+  const form = new FormData();
+  form.append('phone', document.getElementById('sim-phone').value);
+  form.append('notes', file.name);
+  form.append('file', file);
+  try {
+    const res = await fetch('/api/simulator/prescription', { method: 'POST', body: form });
+    const data = await readJsonResponse(res);
+    pendingRxId = data.prescription.id;
+    rxStatus.className = 'status-ok';
+    rxStatus.style.color = '';
+    rxStatus.textContent = `Attached Rx #${pendingRxId}`;
+  } catch (err) {
+    pendingRxId = null;
+    e.target.value = '';
+    rxStatus.className = 'status-err';
+    rxStatus.style.color = '';
+    rxStatus.textContent = `Upload failed: ${err.message}`;
+  } finally {
+    setSendingState(false);
+  }
+};
+
+async function sendMessage() {
+  if (inFlight) return;
+  const input = document.getElementById('sim-msg');
+  const rawText = input.value.trim();
+  if (!rawText && !pendingRxId) return;
+  const text = rawText || '[Prescription attached]';
+  appendBubble('patient', text);
+  setSendingState(true);
+  try {
+    const res = await fetch('/api/simulator/message', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        phone: document.getElementById('sim-phone').value,
+        patient_name: document.getElementById('sim-name').value,
+        text,
+        prescription_id: pendingRxId
+      })
+    });
+    const data = await readJsonResponse(res);
+    input.value = '';
+    pendingRxId = null;
+    document.getElementById('sim-file').value = '';
+    const rxStatus = document.getElementById('sim-rx-status');
+    rxStatus.className = '';
+    rxStatus.style.color = 'var(--muted)';
+    rxStatus.textContent = '';
+    if (data.reply_text) appendBubble('ai', data.reply_text);
+    else appendBubble('system', `Status: ${data.status}`);
+  } catch (err) {
+    appendBubble('error', err.message || 'Request failed');
+  } finally {
+    setSendingState(false);
+  }
+}
+
+document.getElementById('sim-send').onclick = sendMessage;
+document.getElementById('sim-msg').onkeydown = (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendMessage();
+  }
+};
+</script>
+{% endblock %}

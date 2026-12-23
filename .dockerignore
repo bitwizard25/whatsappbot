@@ -1,0 +1,45 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Version control & editor files
+.git
+.gitignore
+.github
+.vscode
+.idea
+
+# Python environments & caches
+.venv
+venv
+__pycache__
+**/__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+
+# Runtime data & local databases
+data
+*.db
+*.db-wal
+*.db-shm
+
+# Non-runtime directories & documentation
+tests
+docs
+evals
+scripts
+*.pdf
+README.md
+FEATURE_LIST.md
+
+# Container config
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-compose.*.yml
