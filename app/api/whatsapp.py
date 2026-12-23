@@ -92,8 +92,14 @@ async def _process_incoming_message(services: Any, msg: IncomingWhatsAppMessage)
         )
 
         reply_text = result.get("reply_text")
+        interactive = result.get("interactive")
         if reply_text and services.whatsapp_client is not None:
-            await services.whatsapp_client.send_text_message(msg.from_phone, reply_text)
+            if interactive:
+                await services.whatsapp_client.send_interactive_message(
+                    msg.from_phone, reply_text, interactive
+                )
+            else:
+                await services.whatsapp_client.send_text_message(msg.from_phone, reply_text)
     except Exception:
         logger.exception(
             "Failed processing incoming WhatsApp message %s from %s",

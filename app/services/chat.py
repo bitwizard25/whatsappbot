@@ -5,6 +5,7 @@ from typing import Any
 from app.agent.gemini_agent import BaseAgent
 from app.agent.tools import AgentToolkit
 from app.db.repositories import Database
+from app.services.interactive import build_interactive_payload
 
 logger = logging.getLogger(__name__)
 _RX_MARKER_RE = re.compile(r"\[prescription_id=(\d+)\]")
@@ -121,8 +122,15 @@ class ChatService:
             sender="ai",
             text=reply_text,
         )
+        updated_conv = self.db.get_conversation(conversation["id"]) or conversation
+        interactive = build_interactive_payload(
+            reply_text,
+            escalated=bool(updated_conv.get("escalated")),
+            ai_paused=bool(updated_conv.get("ai_paused")),
+        )
         return {
             "status": "replied",
             "conversation_id": conversation["id"],
             "reply_text": reply_text,
+            "interactive": interactive,
         }

@@ -98,7 +98,7 @@ def parse_incoming_messages(payload: dict[str, Any]) -> list[IncomingWhatsAppMes
                 message_id = raw_msg.get("id")
                 from_phone = raw_msg.get("from")
                 msg_type = raw_msg.get("type")
-                if not message_id or not from_phone or msg_type not in {"text", "image", "document"}:
+                if not message_id or not from_phone or msg_type not in {"text", "image", "document", "interactive"}:
                     continue
 
                 patient_name = contacts_by_wa_id.get(str(from_phone))
@@ -113,6 +113,29 @@ def parse_incoming_messages(payload: dict[str, Any]) -> list[IncomingWhatsAppMes
                             text=str(text_body),
                             patient_name=patient_name,
                             message_type="text",
+                        )
+                    )
+                elif msg_type == "interactive":
+                    inter_obj = raw_msg.get("interactive") or {}
+                    if not isinstance(inter_obj, dict):
+                        continue
+                    reply_obj = (
+                        inter_obj.get("button_reply")
+                        if inter_obj.get("type") == "button_reply"
+                        else inter_obj.get("list_reply")
+                    )
+                    if not isinstance(reply_obj, dict):
+                        continue
+                    reply_text = str(reply_obj.get("title") or reply_obj.get("id") or "").strip()
+                    if not reply_text:
+                        continue
+                    messages.append(
+                        IncomingWhatsAppMessage(
+                            message_id=str(message_id),
+                            from_phone=str(from_phone),
+                            text=reply_text,
+                            patient_name=patient_name,
+                            message_type="interactive",
                         )
                     )
                 elif msg_type == "image":
@@ -204,6 +227,84 @@ class WhatsAppClient:
                     )
                 last_result = resp.json()
         return last_result
+
+    async def send_interactive_message(
+        self,
+        to_phone: str,
+        body_text: str,
+        interactive: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Send a Meta WhatsApp interactive button or list message (falls back to text if invalid/long)."""
+        if not self.access_token or not self.phone_number_id:
+            raise WhatsAppError("WhatsApp credentials are not configured.")
+        inter_type = interactive.get("type")
+        if len(body_text) > 1024 or inter_type not in {"button", "list"}:
+            return await self.send_text_message(to_phone, body_text)
+
+        if inter_type == "button":
+            buttons = interactive.get("buttons") or []
+            if not (1 <= len(buttons) <= 3):
+                return await self.send_text_message(to_phone, body_text)
+            wa_interactive: dict[str, Any] = {
+                "type": "button",
+                "body": {"text": body_text},
+                "action": {
+                    "buttons": [
+                        {
+                            "type": "reply",
+                            "reply": {"id": str(b["id"])[:256], "title": str(b["title"])[:20]},
+                        }
+                        for b in buttons
+                    ]
+                },
+            }
+        else:
+            sections = interactive.get("sections") or []
+            if not sections:
+                return await self.send_text_message(to_phone, body_text)
+            wa_interactive = {
+                "type": "list",
+                "body": {"text": body_text},
+                "action": {
+                    "button": str(interactive.get("button_label") or "View options")[:20],
+                    "sections": [
+                        {
+                            "title": str(sec.get("title") or "Options")[:24],
+                            "rows": [
+                                {
+                                    "id": str(r["id"])[:200],
+                                    "title": str(r["title"])[:24],
+                                    **(
+                                        {"description": str(r["description"])[:72]}
+                                        if r.get("description")
+                                        else {}
+                                    ),
+                                }
+                                for r in sec.get("rows") or []
+                            ],
+                        }
+                        for sec in sections
+                    ],
+                },
+            }
+
+        to_digits = to_phone.strip().lstrip("+").replace(" ", "")
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": to_digits,
+            "type": "interactive",
+            "interactive": wa_interactive,
+        }
+        async with self._client() as client:
+            resp = await client.post(
+                f"/{self.api_version}/{self.phone_number_id}/messages",
+                json=payload,
+            )
+        if resp.status_code >= 400:
+            raise WhatsAppError(
+                f"WhatsApp send_interactive_message failed ({resp.status_code}): {resp.text}"
+            )
+        return resp.json()
 
     async def download_media(self, media_id: str) -> tuple[bytes, str]:
         """Look up a media object's download URL via Graph API and fetch its bytes."""

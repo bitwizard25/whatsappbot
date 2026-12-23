@@ -9,6 +9,7 @@
     padding: 0 12px;
   }
   .wa-window {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: calc(100vh - 88px);
@@ -303,6 +304,128 @@
   .wa-bubble-text {
     white-space: pre-wrap;
     word-break: break-word;
+  }
+  .wa-interactive-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 5px 0 0 6px;
+    max-width: 78%;
+  }
+  .wa-reply-btn {
+    width: 100%;
+    background: #ffffff;
+    color: #00a884;
+    border: 1px solid rgba(11, 20, 26, 0.08);
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.12);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background 0.12s ease;
+  }
+  .wa-reply-btn:hover:not(:disabled) {
+    background: #f0faf7;
+  }
+  .wa-reply-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .wa-sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(11, 20, 26, 0.42);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 20;
+    padding: 12px;
+  }
+  .wa-sheet-backdrop.hidden {
+    display: none;
+  }
+  .wa-sheet {
+    width: 100%;
+    max-width: 520px;
+    max-height: 76%;
+    background: #ffffff;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 32px rgba(11, 20, 26, 0.24);
+  }
+  .wa-sheet-head {
+    background: #008069;
+    color: #ffffff;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .wa-sheet-close {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .wa-sheet-body {
+    overflow-y: auto;
+    padding: 6px 0 10px;
+  }
+  .wa-sheet-section {
+    color: #008069;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 10px 16px 4px;
+  }
+  .wa-sheet-row {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #f0f2f5;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .wa-sheet-row:hover {
+    background: #f5f7f8;
+  }
+  .wa-sheet-row-title {
+    color: #111b21;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .wa-sheet-row-desc {
+    color: #667781;
+    font-size: 0.78rem;
+    margin-top: 2px;
+  }
+  .wa-sheet-radio {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #8696a0;
+    flex-shrink: 0;
+  }
+  .wa-sheet-row:hover .wa-sheet-radio {
+    border-color: #00a884;
   }
   .wa-bubble-text a {
     color: #027eb5;
@@ -602,6 +725,15 @@
           <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
         </svg>
       </button>
+    </div>
+    <div id="sim-sheet-backdrop" class="wa-sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sim-sheet-title">
+      <div class="wa-sheet">
+        <div class="wa-sheet-head">
+          <span id="sim-sheet-title">Choose an option</span>
+          <button id="sim-sheet-close" class="wa-sheet-close" type="button" aria-label="Close options">&times;</button>
+        </div>
+        <div id="sim-sheet-body" class="wa-sheet-body"></div>
+      </div>
     </div>
   </div>
 </main>
@@ -1023,6 +1155,103 @@ document.getElementById('sim-file').onchange = async (e) => {
   }
 };
 
+function openInteractiveSheet(interactive, onPick) {
+  const backdrop = document.getElementById('sim-sheet-backdrop');
+  const titleEl = document.getElementById('sim-sheet-title');
+  const bodyEl = document.getElementById('sim-sheet-body');
+  titleEl.textContent = interactive.button_label || 'Choose an option';
+  bodyEl.replaceChildren();
+
+  (interactive.sections || []).forEach((section) => {
+    const secHead = document.createElement('div');
+    secHead.className = 'wa-sheet-section';
+    secHead.textContent = section.title || 'Options';
+    bodyEl.appendChild(secHead);
+
+    (section.rows || []).forEach((row) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wa-sheet-row';
+      const left = document.createElement('div');
+      const rTitle = document.createElement('div');
+      rTitle.className = 'wa-sheet-row-title';
+      rTitle.textContent = row.title || '';
+      left.appendChild(rTitle);
+      if (row.description) {
+        const rDesc = document.createElement('div');
+        rDesc.className = 'wa-sheet-row-desc';
+        rDesc.textContent = row.description;
+        left.appendChild(rDesc);
+      }
+      const radio = document.createElement('span');
+      radio.className = 'wa-sheet-radio';
+      radio.setAttribute('aria-hidden', 'true');
+      btn.appendChild(left);
+      btn.appendChild(radio);
+      btn.onclick = () => {
+        closeInteractiveSheet();
+        onPick(row.title || row.id);
+      };
+      bodyEl.appendChild(btn);
+    });
+  });
+
+  backdrop.classList.remove('hidden');
+}
+
+function closeInteractiveSheet() {
+  document.getElementById('sim-sheet-backdrop').classList.add('hidden');
+}
+
+function appendInteractiveControls(interactive) {
+  if (!interactive || !interactive.type) return;
+  const log = document.getElementById('sim-log');
+  const wrap = document.createElement('div');
+  wrap.className = 'wa-interactive-stack';
+
+  const triggerChoice = (label) => {
+    if (inFlight) return;
+    wrap.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    document.getElementById('sim-msg').value = label;
+    resizeComposer();
+    sendMessage();
+  };
+
+  if (interactive.type === 'button' && Array.isArray(interactive.buttons)) {
+    interactive.buttons.forEach((b) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wa-reply-btn';
+      btn.textContent = b.title || b.id;
+      btn.onclick = () => triggerChoice(b.title || b.id);
+      wrap.appendChild(btn);
+    });
+  } else if (interactive.type === 'list' && Array.isArray(interactive.sections)) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wa-reply-btn';
+    btn.appendChild(createSvg(16, 16, '0 0 24 24', [
+      { tag: 'path', attrs: { d: 'M4 6h16M4 12h16M4 18h16', stroke: '#00a884', 'stroke-width': '2.2', 'stroke-linecap': 'round' } },
+    ]));
+    btn.appendChild(document.createTextNode(interactive.button_label || 'View options'));
+    btn.onclick = () => {
+      if (inFlight) return;
+      openInteractiveSheet(interactive, triggerChoice);
+    };
+    wrap.appendChild(btn);
+  } else {
+    return;
+  }
+
+  log.appendChild(wrap);
+  log.scrollTop = log.scrollHeight;
+}
+
+document.getElementById('sim-sheet-close').onclick = closeInteractiveSheet;
+document.getElementById('sim-sheet-backdrop').onclick = (e) => {
+  if (e.target.id === 'sim-sheet-backdrop') closeInteractiveSheet();
+};
+
 async function sendMessage() {
   if (inFlight) return;
   const input = document.getElementById('sim-msg');
@@ -1053,8 +1282,12 @@ async function sendMessage() {
     resizeComposer();
     clearAttachment();
     removeTypingIndicator();
-    if (data.reply_text) appendBubble('ai', data.reply_text);
-    else appendBubble('system', `Status: ${data.status}`);
+    if (data.reply_text) {
+      appendBubble('ai', data.reply_text);
+      if (data.interactive) appendInteractiveControls(data.interactive);
+    } else {
+      appendBubble('system', `Status: ${data.status}`);
+    }
   } catch (err) {
     removeTypingIndicator();
     outgoing.bubble.classList.add('is-failed');
