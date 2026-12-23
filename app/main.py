@@ -75,6 +75,7 @@ def build_services(
             fallback=GroqAgent(
                 api_key=settings.groq_api_key,
                 model=settings.groq_model,
+                vision_model=settings.groq_vision_model,
                 base_url=settings.groq_base_url,
             ),
         )
@@ -84,6 +85,7 @@ def build_services(
         resolved_agent = GroqAgent(
             api_key=settings.groq_api_key,
             model=settings.groq_model,
+            vision_model=settings.groq_vision_model,
             base_url=settings.groq_base_url,
         )
     elif settings.allow_mock_integrations:

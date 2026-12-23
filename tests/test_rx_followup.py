@@ -32,7 +32,7 @@ def test_system_prompt_includes_jargon_free_prescription_handling_rule():
     prompt = build_system_prompt({"clinic_name": "CarePlus Clinic"})
     assert "PRESCRIPTION HANDLING:" in prompt
     assert "prescription_id" in prompt
-    assert "cannot read the image/PDF directly" in prompt
+    assert "cannot read it directly" in prompt
     assert "escalate_to_staff" in prompt
     assert "Never guess or hallucinate medicine names" in prompt
 
