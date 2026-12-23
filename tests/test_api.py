@@ -8,6 +8,7 @@ def test_health_and_auth_protection(test_settings):
     client = TestClient(app)
 
     assert client.get("/health").json()["status"] == "ok"
+    assert client.head("/health").status_code == 200
     assert client.get("/admin", follow_redirects=False).status_code == 303
     assert client.get("/api/admin/appointments").status_code == 401
     assert client.post("/api/simulator/message", json={"phone": "+919800001111", "text": "hi"}).status_code == 401

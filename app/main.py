@@ -156,7 +156,7 @@ def create_app(
     async def _redirect_to_login(_request: Request, _exc: AdminPageUnauthorized):
         return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
 
-    @app.get("/health")
+    @app.api_route("/health", methods=["GET", "HEAD"])
     async def health():
         return {"status": "ok", "env": resolved_settings.app_env}
 
