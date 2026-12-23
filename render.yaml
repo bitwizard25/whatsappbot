@@ -1,0 +1,55 @@
+services:
+  - type: web
+    name: clinic-whatsapp-bot
+    runtime: docker
+    branch: master
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    # NOTE: On the free plan, local files (/app/data) reset on restart/redeploy.
+    # For real clinic production, change plan: starter and uncomment disk below:
+    # disk:
+    #   name: clinic-data
+    #   mountPath: /app/data
+    #   sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: APP_ENV
+        value: prod
+      - key: ALLOW_MOCK_INTEGRATIONS
+        value: "false"
+      - key: DATABASE_PATH
+        value: data/clinic_bot.db
+      - key: PRESCRIPTION_DIR
+        value: data/prescriptions
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-4-hydrogen
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: CALENDLY_API_TOKEN
+        sync: false
+      - key: CALENDLY_VIDEO_EVENT_TYPE_URI
+        sync: false
+      - key: CALENDLY_TIMEZONE
+        value: Asia/Kolkata
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
