@@ -243,6 +243,63 @@
     border-top: 8px solid #ffffff;
     border-left: 8px solid transparent;
   }
+  .wa-bubble-media-link {
+    display: block;
+    margin-bottom: 5px;
+    border-radius: 6px;
+    overflow: hidden;
+    text-decoration: none;
+    color: #111b21;
+  }
+  .wa-bubble-img {
+    display: block;
+    max-width: 260px;
+    max-height: 220px;
+    width: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #f0f2f5;
+  }
+  .wa-bubble-doc {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(11, 20, 26, 0.06);
+    border-radius: 6px;
+    padding: 9px 12px;
+    min-width: 200px;
+    max-width: 280px;
+  }
+  .wa-bubble-doc-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    background: #dc2626;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+  }
+  .wa-bubble-doc-info {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .wa-bubble-doc-name {
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wa-bubble-doc-meta {
+    font-size: 0.72rem;
+    color: #54656f;
+  }
   .wa-bubble-text {
     white-space: pre-wrap;
     word-break: break-word;
@@ -559,6 +616,7 @@ const QUICK_REPLIES = [
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 let pendingRxId = null;
+let pendingRxMeta = null;
 let inFlight = false;
 let typingNode = null;
 
@@ -704,6 +762,7 @@ function setAttachStatus(text, state = 'neutral', showDetach = false) {
 
 function clearAttachment() {
   pendingRxId = null;
+  pendingRxMeta = null;
   document.getElementById('sim-file').value = '';
   setAttachStatus('', 'neutral', false);
 }
@@ -783,7 +842,46 @@ function removeTypingIndicator() {
   subtitle.classList.remove('is-typing');
 }
 
-function appendBubble(sender, text) {
+function makeAttachmentNode(attachment) {
+  const rxUrl = `/api/admin/prescriptions/${encodeURIComponent(String(attachment.id))}/file`;
+  const link = document.createElement('a');
+  link.className = 'wa-bubble-media-link';
+  link.href = rxUrl;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.title = `Open ${attachment.filename || `Rx #${attachment.id}`}`;
+
+  if ((attachment.mimeType || '').startsWith('image/')) {
+    const img = document.createElement('img');
+    img.className = 'wa-bubble-img';
+    img.src = rxUrl;
+    img.alt = attachment.filename || `Prescription #${attachment.id}`;
+    link.appendChild(img);
+    return link;
+  }
+
+  const card = document.createElement('div');
+  card.className = 'wa-bubble-doc';
+  const icon = document.createElement('span');
+  icon.className = 'wa-bubble-doc-icon';
+  icon.textContent = 'PDF';
+  const info = document.createElement('div');
+  info.className = 'wa-bubble-doc-info';
+  const nameEl = document.createElement('div');
+  nameEl.className = 'wa-bubble-doc-name';
+  nameEl.textContent = attachment.filename || `Prescription #${attachment.id}`;
+  const metaEl = document.createElement('div');
+  metaEl.className = 'wa-bubble-doc-meta';
+  metaEl.textContent = `Rx #${attachment.id} · Open file`;
+  info.appendChild(nameEl);
+  info.appendChild(metaEl);
+  card.appendChild(icon);
+  card.appendChild(info);
+  link.appendChild(card);
+  return link;
+}
+
+function appendBubble(sender, text, attachment = null) {
   removeEmptyState();
   const log = document.getElementById('sim-log');
   const row = document.createElement('div');
@@ -805,10 +903,16 @@ function appendBubble(sender, text) {
   const bubble = document.createElement('div');
   bubble.className = `wa-bubble ${isOut ? 'out' : 'in'}`;
 
-  const body = document.createElement('span');
-  body.className = 'wa-bubble-text';
-  appendFormattedText(body, text);
-  bubble.appendChild(body);
+  if (attachment && attachment.id) {
+    bubble.appendChild(makeAttachmentNode(attachment));
+  }
+
+  if (text) {
+    const body = document.createElement('span');
+    body.className = 'wa-bubble-text';
+    appendFormattedText(body, text);
+    bubble.appendChild(body);
+  }
 
   const meta = document.createElement('span');
   meta.className = 'wa-meta';
@@ -869,6 +973,9 @@ async function readJsonResponse(res) {
 function setSendingState(busy) {
   inFlight = busy;
   document.getElementById('sim-send').disabled = busy;
+  document.getElementById('sim-rx-detach').disabled = busy;
+  document.getElementById('sim-file').disabled = busy;
+  document.getElementById('sim-clear').disabled = busy;
 }
 
 document.getElementById('sim-contact-toggle').onclick = () => {
@@ -900,9 +1007,15 @@ document.getElementById('sim-file').onchange = async (e) => {
     const res = await fetch('/api/simulator/prescription', { method: 'POST', body: form });
     const data = await readJsonResponse(res);
     pendingRxId = data.prescription.id;
+    pendingRxMeta = {
+      id: data.prescription.id,
+      filename: file.name,
+      mimeType: (data.prescription.mime_type || file.type || '').toLowerCase(),
+    };
     setAttachStatus(`Attached Rx #${pendingRxId} · ${file.name}`, 'ok', true);
   } catch (err) {
     pendingRxId = null;
+    pendingRxMeta = null;
     e.target.value = '';
     setAttachStatus(`Upload failed: ${err.message}`, 'err', true);
   } finally {
@@ -916,7 +1029,9 @@ async function sendMessage() {
   const rawText = input.value.trim();
   if (!rawText && !pendingRxId) return;
   const text = rawText || '[Prescription attached]';
-  const outgoing = appendBubble('patient', text);
+  const sentAttachment = pendingRxMeta ? { ...pendingRxMeta } : null;
+  const displayCaption = sentAttachment && !rawText ? '' : text;
+  const outgoing = appendBubble('patient', displayCaption, sentAttachment);
   setSendingState(true);
   showTypingIndicator();
   try {
@@ -957,7 +1072,7 @@ async function sendMessage() {
 document.getElementById('sim-send').onclick = sendMessage;
 document.getElementById('sim-msg').oninput = resizeComposer;
 document.getElementById('sim-msg').onkeydown = (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     sendMessage();
   }
