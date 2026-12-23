@@ -1,125 +1,1453 @@
 {% extends "base.html" %}
-{% block title %}Admin Dashboard — Clinic & Medical Shop{% endblock %}
+{% block title %}Admin Dashboard — CarePlus Clinic & Medical Shop{% endblock %}
+{% block head %}
+<style>
+  body { background: var(--bg); }
+  .app-shell {
+    display: flex;
+    min-height: 100vh;
+  }
+  /* Sidebar */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 248px;
+    background: var(--sidebar-bg);
+    color: #e6f2ef;
+    display: flex;
+    flex-direction: column;
+    z-index: 40;
+    transition: transform 0.2s ease;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .sb-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 20px 18px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .sb-emblem {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(13, 124, 110, 0.45);
+    border: 1px solid rgba(153, 226, 207, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #d6f5ee;
+    flex-shrink: 0;
+  }
+  .sb-brand-name {
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: #ffffff;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .sb-brand-sub {
+    font-size: 0.72rem;
+    color: rgba(214, 245, 238, 0.68);
+    line-height: 1.25;
+  }
+  .sb-section-label {
+    font-size: 0.67rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(214, 245, 238, 0.46);
+    padding: 16px 18px 6px;
+  }
+  .sb-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0 10px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .sb-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 11px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: rgba(230, 242, 239, 0.8);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+  .sb-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+  .sb-item.active {
+    background: rgba(13, 124, 110, 0.62);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px rgba(153, 226, 207, 0.22);
+  }
+  .sb-item svg { flex-shrink: 0; opacity: 0.9; }
+  .sb-item-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-count {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #e6f2ef;
+    font-variant-numeric: tabular-nums;
+  }
+  .sb-count.amber { background: #f59e0b; color: #1c1203; }
+  .sb-count.danger { background: #ef4444; color: #ffffff; }
+  .sb-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .sb-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 46, 42, 0.45);
+    z-index: 35;
+  }
+
+  /* Main workspace */
+  .workspace {
+    margin-left: 248px;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .menu-btn {
+    display: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .page-title {
+    margin: 0;
+    font-size: 1.18rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .page-sub {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .refresh-spin {
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .content {
+    padding: 20px 26px 32px;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+  }
+  .kpi-card:hover {
+    border-color: #b7dcd6;
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+  .kpi-card.alert-amber {
+    border-color: #fcd34d;
+    background: linear-gradient(180deg, #fffdf5 0%, #ffffff 100%);
+  }
+  .kpi-card.alert-danger {
+    border-color: #fca5a5;
+    background: linear-gradient(180deg, #fff7f7 0%, #ffffff 100%);
+  }
+  .kpi-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .kpi-val {
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .kpi-icon.teal { background: var(--teal-soft); color: var(--teal); }
+  .kpi-icon.amber { background: var(--amber-soft); color: var(--amber); }
+  .kpi-icon.sky { background: var(--sky-soft); color: var(--sky); }
+  .kpi-icon.danger { background: var(--danger-soft); color: var(--danger); }
+
+  /* Toolbar / filters */
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .panel-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .search-input-wrap {
+    position: relative;
+    min-width: 220px;
+    flex: 1;
+    max-width: 300px;
+  }
+  .search-input-wrap svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .search-input-wrap input {
+    padding-left: 33px;
+    font-size: 0.86rem;
+    background: #f9fbfa;
+  }
+  .filter-sel {
+    width: auto;
+    min-width: 132px;
+    font-size: 0.85rem;
+    padding: 7px 10px;
+    background: #f9fbfa;
+  }
+
+  /* Semantic badges */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+  }
+  .pill-teal { background: var(--teal-soft); color: var(--teal-dark); }
+  .pill-sky { background: var(--sky-soft); color: var(--sky); }
+  .pill-amber { background: var(--amber-soft); color: var(--amber); }
+  .pill-danger { background: var(--danger-soft); color: var(--danger); }
+  .pill-slate { background: #eef2f1; color: var(--muted); }
+
+  .patient-name { font-weight: 600; color: var(--text); line-height: 1.3; }
+  .patient-phone { color: var(--muted); font-size: 0.79rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .cell-sub { color: var(--muted); font-size: 0.79rem; margin-top: 2px; }
+  .inline-status-sel {
+    width: auto;
+    min-width: 122px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 5px 8px;
+    border-radius: 7px;
+  }
+  .btn-xs {
+    padding: 5px 9px;
+    font-size: 0.76rem;
+    border-radius: 7px;
+  }
+
+  /* Inline error & calm banners */
+  .banner {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border-radius: 9px;
+    padding: 10px 13px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .banner-err { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+  .banner-ok { background: var(--teal-soft); color: var(--teal-dark); border: 1px solid #b7dcd6; }
+  .banner-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid #fcd34d; }
+
+  .due-card {
+    border-color: #fcd34d;
+    background: linear-gradient(180deg, #fffbeb 0%, #ffffff 68px);
+  }
+  .due-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  /* Empty states */
+  .empty-state {
+    text-align: center;
+    padding: 36px 20px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .empty-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #eef4f2;
+    color: var(--teal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .empty-title { font-weight: 600; color: var(--text); font-size: 0.92rem; }
+  .empty-sub { font-size: 0.82rem; color: var(--muted); max-width: 340px; }
+
+  /* Prescriptions grid */
+  .rx-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+    gap: 16px;
+  }
+  .rx-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .rx-card:hover {
+    border-color: #b7dcd6;
+    box-shadow: var(--shadow-md);
+  }
+  .rx-thumb {
+    position: relative;
+    height: 148px;
+    background: #f1f5f4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .rx-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .rx-thumb-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 12px;
+    text-align: center;
+  }
+  .rx-thumb-pdf {
+    background: linear-gradient(145deg, #fff1f2 0%, #ffe4e6 100%);
+    width: 100%;
+    height: 100%;
+    color: #be123c;
+  }
+  .rx-id-tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: rgba(15, 36, 33, 0.78);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .rx-body {
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+  .rx-notes {
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .rx-foot {
+    margin-top: auto;
+    padding-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Split Inbox (Conversations) */
+  .inbox-card {
+    padding: 0;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    height: calc(100vh - 230px);
+    min-height: 520px;
+  }
+  .inbox-left {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #fcfdfd;
+  }
+  .inbox-left-head {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    gap: 9px;
+  }
+  .filter-pills {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .fpill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+  .fpill.active {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #ffffff;
+  }
+  .thread-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .thread-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 13px;
+    border: none;
+    border-bottom: 1px solid #edf2f0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    transition: background 0.12s ease;
+  }
+  .thread-item:hover { background: #f2f7f5; }
+  .thread-item.active {
+    background: var(--teal-soft);
+    box-shadow: inset 3px 0 0 var(--teal);
+  }
+  .avatar-init {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #d8ece8;
+    color: var(--teal-dark);
+    font-weight: 700;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-transform: uppercase;
+  }
+  .avatar-init.escalated { background: var(--danger-soft); color: var(--danger); }
+  .avatar-init.paused { background: var(--amber-soft); color: var(--amber); }
+  .thread-body { flex: 1; min-width: 0; }
+  .thread-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .thread-name {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .thread-time {
+    font-size: 0.7rem;
+    color: var(--muted);
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .thread-preview {
+    font-size: 0.78rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 2px 0 5px;
+  }
+
+  .inbox-right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    background: #efeae2;
+  }
+  .inbox-empty {
+    margin: auto;
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .chat-pane-head {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 11px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .chat-pane-who {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .chat-pane-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .chat-escalation-bar {
+    background: var(--danger-soft);
+    border-bottom: 1px solid #fecaca;
+    color: var(--danger);
+    padding: 8px 16px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .chat-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    background-color: #efeae2;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23d4cab9' stroke-width='1' opacity='0.42'%3E%3Ccircle cx='20' cy='20' r='5'/%3E%3Cpath d='M60 12v12M54 18h12'/%3E%3Crect x='92' y='14' width='11' height='11' rx='3' transform='rotate(14 97 19)'/%3E%3Cpath d='M18 68l7-5 7 5v7H18z'/%3E%3Ccircle cx='66' cy='62' r='7' stroke-dasharray='3 3'/%3E%3Cpath d='M14 100h13M14 105h8'/%3E%3Ccircle cx='98' cy='96' r='4'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 120px 120px;
+  }
+  .msg-row { display: flex; width: 100%; }
+  .msg-row.patient { justify-content: flex-start; }
+  .msg-row.ai, .msg-row.staff { justify-content: flex-end; }
+  .msg-bubble {
+    max-width: 78%;
+    padding: 8px 12px 7px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    line-height: 1.42;
+    color: var(--text);
+    box-shadow: 0 1px 1px rgba(15, 36, 33, 0.1);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg-bubble.patient { background: #ffffff; border-top-left-radius: 2px; }
+  .msg-bubble.ai { background: #dcf4ee; border-top-right-radius: 2px; }
+  .msg-bubble.staff { background: #fef3c7; border: 1px solid #fde68a; border-top-right-radius: 2px; }
+  .msg-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .msg-media-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: rgba(15, 36, 33, 0.06);
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .msg-media-note:hover { background: rgba(13, 124, 110, 0.14); }
+  .chat-composer {
+    background: #f4f6f5;
+    border-top: 1px solid var(--border);
+    padding: 10px 14px;
+    flex-shrink: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .chat-composer-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .chat-composer textarea {
+    flex: 1;
+    min-height: 40px;
+    max-height: 110px;
+    resize: none;
+    border-radius: 10px;
+    background: #ffffff;
+  }
+  .reply-note {
+    font-size: 0.79rem;
+    min-height: 1em;
+  }
+
+  /* Settings visual editors */
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .settings-field {
+    display: grid;
+    gap: 5px;
+  }
+  .settings-field.full { grid-column: 1 / -1; }
+  .settings-field label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .field-help {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .editor-list {
+    display: grid;
+    gap: 12px;
+  }
+  .editor-item {
+    background: #f9fbfa;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px;
+    display: grid;
+    gap: 10px;
+  }
+  .editor-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .editor-item-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .doctor-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1.2fr repeat(3, 0.85fr);
+    gap: 10px;
+  }
+  .btn-danger-outline {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid #fecaca;
+    border-radius: 7px;
+    padding: 4px 9px;
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-danger-outline:hover { background: var(--danger-soft); }
+  .advanced-json {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 12px 16px;
+    margin-bottom: 18px;
+  }
+  .advanced-json summary {
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--muted);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .advanced-json summary::-webkit-details-marker { display: none; }
+  .advanced-json[open] summary { margin-bottom: 12px; color: var(--text); }
+  .settings-save-bar {
+    position: sticky;
+    bottom: 14px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 46, 42, 0.52);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 60;
+  }
+  .modal-dialog {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(11, 46, 42, 0.24);
+  }
+  .modal-dialog.wide { max-width: 780px; }
+  .modal-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .modal-title { margin: 0; font-size: 1rem; font-weight: 700; }
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-close:hover { background: #eef2f1; color: var(--text); }
+  .modal-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    display: grid;
+    gap: 12px;
+  }
+  .modal-foot {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    background: #f8fbfa;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .rx-preview-stage {
+    background: #f1f5f4;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    min-height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .rx-preview-stage img {
+    max-width: 100%;
+    max-height: 62vh;
+    object-fit: contain;
+    display: block;
+  }
+  .rx-preview-stage iframe {
+    width: 100%;
+    height: 62vh;
+    border: none;
+    background: #ffffff;
+  }
+
+  /* Toasts */
+  .toast-stack {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 380px;
+    width: calc(100vw - 36px);
+    pointer-events: none;
+  }
+  .toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text);
+    animation: toastIn 0.18s ease-out;
+  }
+  .toast.success { border-left: 4px solid var(--teal); }
+  .toast.error { border-left: 4px solid var(--danger); }
+  .toast.info { border-left: 4px solid var(--sky); }
+  .toast-msg { flex: 1; word-break: break-word; }
+  .toast-close {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1.05rem;
+    line-height: 1;
+    padding: 0 2px;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Responsive */
+  @media (max-width: 1080px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .doctor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 920px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); box-shadow: 0 0 40px rgba(0, 0, 0, 0.35); }
+    .workspace { margin-left: 0; }
+    .menu-btn { display: inline-flex; }
+    .topbar { padding: 12px 16px; }
+    .content { padding: 16px 14px 28px; }
+    .inbox-card {
+      grid-template-columns: 1fr;
+      height: auto;
+      min-height: 0;
+    }
+    .inbox-left {
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      max-height: 290px;
+    }
+    .inbox-right { min-height: 440px; }
+    .settings-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .doctor-grid { grid-template-columns: 1fr; }
+    .search-input-wrap { max-width: none; }
+  }
+</style>
+{% endblock %}
+
 {% block body %}
-<header>
-  <div class="brand">CarePlus Clinic &amp; Medical Shop — Admin</div>
-  <nav>
-    <a href="/admin">Dashboard</a>
-    <a href="/simulator">Chat Simulator</a>
-    <form method="post" action="/logout" style="margin:0;">
-      <button class="btn btn-outline" type="submit">Logout</button>
-    </form>
-  </nav>
-</header>
-<main>
-  <div class="tabs">
-    <button class="tab-btn active" onclick="showTab('appointments', this)">Appointments</button>
-    <button class="tab-btn" onclick="showTab('orders', this)">Orders &amp; Monthly Refills</button>
-    <button class="tab-btn" onclick="showTab('prescriptions', this)">Prescriptions</button>
-    <button class="tab-btn" onclick="showTab('chats', this)">Conversations</button>
-    <button class="tab-btn" onclick="showTab('settings', this)">Business Settings</button>
+<div class="app-shell">
+  <div id="sb-backdrop" class="sb-backdrop hidden" aria-hidden="true"></div>
+
+  <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+    <div class="sb-brand">
+      <div class="sb-emblem" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </div>
+      <div>
+        <div class="sb-brand-name">CarePlus</div>
+        <div class="sb-brand-sub">Clinic &amp; Pharmacy</div>
+      </div>
+    </div>
+
+    <div class="sb-section-label">Operations</div>
+    <nav class="sb-nav">
+      <button class="sb-item active" type="button" data-tab="appointments">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span class="sb-item-label">Appointments</span>
+        <span id="nav-count-appointments" class="sb-count hidden">0</span>
+      </button>
+
+      <button class="sb-item" type="button" data-tab="orders">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+        </svg>
+        <span class="sb-item-label">Orders &amp; Refills</span>
+        <span id="nav-count-due" class="sb-count amber hidden">0</span>
+      </button>
+
+      <button class="sb-item" type="button" data-tab="prescriptions">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        <span class="sb-item-label">Prescriptions</span>
+        <span id="nav-count-rx" class="sb-count hidden">0</span>
+      </button>
+
+      <button class="sb-item" type="button" data-tab="chats">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span class="sb-item-label">Conversations</span>
+        <span id="nav-count-escalated" class="sb-count danger hidden">0</span>
+      </button>
+
+      <button class="sb-item" type="button" data-tab="settings">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span class="sb-item-label">Business Settings</span>
+      </button>
+    </nav>
+
+    <div class="sb-footer">
+      <a class="sb-item" href="/simulator">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+        </svg>
+        <span class="sb-item-label">Chat Simulator</span>
+      </a>
+      <form method="post" action="/logout" style="margin:0;">
+        <button class="sb-item" type="submit">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span class="sb-item-label">Sign out</span>
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="menu-btn" class="menu-btn" type="button" aria-label="Open navigation menu">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+        <div>
+          <h1 id="page-title" class="page-title">Appointments</h1>
+          <p id="page-sub" class="page-sub">Manage in-clinic visits, video consultations, and home visits.</p>
+        </div>
+      </div>
+      <button id="global-refresh" class="btn btn-outline" type="button">
+        <svg id="refresh-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        <span>Refresh</span>
+      </button>
+    </div>
+
+    <div class="content">
+      <!-- KPI Summary Strip -->
+      <div class="kpi-grid" aria-label="Summary metrics">
+        <button class="kpi-card" type="button" data-kpi-tab="appointments">
+          <div>
+            <div class="kpi-label">Appointments</div>
+            <div id="kpi-appointments" class="kpi-val">—</div>
+          </div>
+          <div class="kpi-icon teal" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </div>
+        </button>
+
+        <button id="kpi-card-due" class="kpi-card" type="button" data-kpi-tab="orders">
+          <div>
+            <div class="kpi-label">Due Refills</div>
+            <div id="kpi-due" class="kpi-val">—</div>
+          </div>
+          <div class="kpi-icon amber" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+        </button>
+
+        <button class="kpi-card" type="button" data-kpi-tab="prescriptions">
+          <div>
+            <div class="kpi-label">Prescriptions</div>
+            <div id="kpi-rx" class="kpi-val">—</div>
+          </div>
+          <div class="kpi-icon sky" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+            </svg>
+          </div>
+        </button>
+
+        <button id="kpi-card-escalated" class="kpi-card" type="button" data-kpi-tab="chats" data-kpi-filter="escalated">
+          <div>
+            <div class="kpi-label">Escalated Chats</div>
+            <div id="kpi-escalated" class="kpi-val">—</div>
+          </div>
+          <div class="kpi-icon danger" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="11"/><line x1="12" y1="14" x2="12.01" y2="14"/>
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <!-- Appointments View -->
+      <section id="tab-appointments" class="card">
+        <div class="panel-head">
+          <h2 class="panel-title">Clinic Appointments</h2>
+          <div class="toolbar">
+            <div class="search-input-wrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="search-appointments" type="search" placeholder="Search name, phone, reason..." />
+            </div>
+            <select id="filter-appt-type" class="filter-sel">
+              <option value="">All types</option>
+              <option value="in_clinic">In-Clinic</option>
+              <option value="video">Video</option>
+              <option value="home_visit">Home Visit</option>
+            </select>
+            <select id="filter-appt-status" class="filter-sel">
+              <option value="">All statuses</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div id="appointments-error" class="banner banner-err hidden"></div>
+        <div id="appointments-body">Loading appointments...</div>
+      </section>
+
+      <!-- Orders View -->
+      <section id="tab-orders" class="hidden">
+        <div id="orders-error" class="banner banner-err hidden"></div>
+
+        <div id="due-card" class="card due-card">
+          <div class="due-card-head">
+            <span class="pill pill-amber">Monthly Refills</span>
+            <h2 class="panel-title">Due Monthly Refills</h2>
+          </div>
+          <div id="due-orders-body">Loading refills...</div>
+        </div>
+
+        <div class="card">
+          <div class="panel-head">
+            <h2 class="panel-title">All Medicine Orders</h2>
+            <div class="toolbar">
+              <div class="search-input-wrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="search-orders" type="search" placeholder="Search patient, medicine, address..." />
+              </div>
+              <select id="filter-order-type" class="filter-sel">
+                <option value="">All types</option>
+                <option value="one_time">One-Time</option>
+                <option value="monthly">Monthly</option>
+              </select>
+              <select id="filter-order-status" class="filter-sel">
+                <option value="">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="dispatched">Dispatched</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+          <div id="orders-body">Loading orders...</div>
+        </div>
+      </section>
+
+      <!-- Prescriptions View -->
+      <section id="tab-prescriptions" class="hidden">
+        <div class="card">
+          <div class="panel-head">
+            <h2 class="panel-title">Uploaded Prescriptions</h2>
+            <div class="toolbar">
+              <div class="search-input-wrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="search-rx" type="search" placeholder="Search patient, notes, ID..." />
+              </div>
+            </div>
+          </div>
+          <div id="prescriptions-error" class="banner banner-err hidden"></div>
+          <div id="prescriptions-body">Loading prescriptions...</div>
+        </div>
+      </section>
+
+      <!-- Conversations Split Inbox -->
+      <section id="tab-chats" class="hidden">
+        <div id="chats-error" class="banner banner-err hidden"></div>
+        <div class="card inbox-card">
+          <div class="inbox-left">
+            <div class="inbox-left-head">
+              <div class="search-input-wrap" style="max-width:none; min-width:0;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="search-chats" type="search" placeholder="Search conversations..." />
+              </div>
+              <div class="filter-pills" role="group" aria-label="Filter conversations">
+                <button class="fpill active" type="button" data-chat-filter="all">All</button>
+                <button class="fpill" type="button" data-chat-filter="escalated">Escalated</button>
+                <button class="fpill" type="button" data-chat-filter="paused">Paused</button>
+              </div>
+            </div>
+            <div id="chats-list" class="thread-list">
+              <div class="empty-state">Loading conversations...</div>
+            </div>
+          </div>
+
+          <div id="chat-detail" class="inbox-right">
+            <div class="inbox-empty">
+              <div class="empty-icon" style="margin:0 auto 10px;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+              </div>
+              <div class="empty-title">Select a conversation</div>
+              <div class="empty-sub">Pick a patient thread on the left to review history, pause AI, or send a staff reply.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Business Settings View -->
+      <section id="tab-settings" class="hidden">
+        <form id="settings-form">
+          <div id="settings-error" class="banner banner-err hidden"></div>
+
+          <div class="card">
+            <div class="panel-head">
+              <h2 class="panel-title">Clinic &amp; Pharmacy Profile</h2>
+            </div>
+            <div class="settings-grid">
+              <div class="settings-field">
+                <label for="set-clinic-name">Clinic Name</label>
+                <input id="set-clinic-name" placeholder="CarePlus Clinic & Medical Shop" />
+              </div>
+              <div class="settings-field">
+                <label for="set-delivery-areas">Delivery Areas</label>
+                <input id="set-delivery-areas" placeholder="Within 5 km radius" />
+              </div>
+              <div class="settings-field">
+                <label for="set-clinic-hours">Clinic Hours</label>
+                <input id="set-clinic-hours" placeholder="Mon-Sat 9:00 AM - 8:00 PM" />
+              </div>
+              <div class="settings-field">
+                <label for="set-pharmacy-hours">Pharmacy Hours</label>
+                <input id="set-pharmacy-hours" placeholder="Daily 8:00 AM - 10:00 PM" />
+              </div>
+              <div class="settings-field full">
+                <label for="set-clinic-address">Clinic Address</label>
+                <input id="set-clinic-address" placeholder="Street address, landmark, city" />
+              </div>
+              <div class="settings-field full">
+                <label for="set-calendly-uri">Video Scheduling Event URI</label>
+                <input id="set-calendly-uri" placeholder="https://api.calendly.com/event_types/..." />
+                <span class="field-help">Optional scheduling endpoint URI used for automated video consultation bookings.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Doctors &amp; Fees</h2>
+                <div class="field-help">Shown to patients when inquiring about consultations and booking visits.</div>
+              </div>
+              <button id="add-doctor-btn" class="btn btn-outline btn-xs" type="button">+ Add Doctor</button>
+            </div>
+            <div id="doctors-editor" class="editor-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Frequently Asked Questions</h2>
+                <div class="field-help">Answers the assistant can reference directly when patients ask common questions.</div>
+              </div>
+              <button id="add-faq-btn" class="btn btn-outline btn-xs" type="button">+ Add FAQ</button>
+            </div>
+            <div id="faqs-editor" class="editor-list"></div>
+          </div>
+
+          <details id="advanced-json-details" class="advanced-json">
+            <summary>
+              <span>Advanced JSON</span>
+              <span class="pill pill-slate">Optional</span>
+            </summary>
+            <div style="display:grid; gap:12px;">
+              <div class="settings-field">
+                <label for="set-doctors">Doctors &amp; Fees (JSON array)</label>
+                <textarea id="set-doctors" rows="5" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:0.82rem;"></textarea>
+              </div>
+              <div class="settings-field">
+                <label for="set-faqs">FAQs (JSON array)</label>
+                <textarea id="set-faqs" rows="5" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:0.82rem;"></textarea>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <button id="apply-json-btn" class="btn btn-outline btn-xs" type="button">Apply JSON to visual editors</button>
+                <span id="json-sync-status" class="field-help"></span>
+              </div>
+            </div>
+          </details>
+
+          <div class="settings-save-bar">
+            <span id="settings-status" class="field-help" style="font-weight:600;">Changes apply immediately to new assistant replies.</span>
+            <button id="settings-save-btn" class="btn" type="submit">Save Changes</button>
+          </div>
+        </form>
+      </section>
+    </div>
   </div>
+</div>
 
-  <section id="tab-appointments" class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
-      <h3 style="margin:0;">Clinic Appointments</h3>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <select id="filter-appt-type" style="width:auto;" onchange="loadAppointments()">
-          <option value="">All types</option>
-          <option value="in_clinic">In-Clinic</option>
-          <option value="video">Video</option>
-          <option value="home_visit">Home Visit</option>
-        </select>
-        <select id="filter-appt-status" style="width:auto;" onchange="loadAppointments()">
-          <option value="">All statuses</option>
-          <option value="confirmed">confirmed</option>
-          <option value="pending">pending</option>
-          <option value="completed">completed</option>
-          <option value="cancelled">cancelled</option>
-        </select>
-      </div>
+<!-- Video Link Modal -->
+<div id="video-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h3 id="video-modal-title" class="modal-title">Video Meeting Link</h3>
+      <button class="modal-close" type="button" data-close-modal="video-modal" aria-label="Close">&times;</button>
     </div>
-    <div id="appointments-error" class="status-err hidden" style="margin-bottom:8px;"></div>
-    <div id="appointments-body">Loading...</div>
-  </section>
-
-  <section id="tab-orders" class="card hidden">
-    <div id="orders-error" class="status-err hidden" style="margin-bottom:8px;"></div>
-    <h3 style="margin-top:0;">Due Monthly Refills</h3>
-    <div id="due-orders-body" style="margin-bottom:20px;">Loading...</div>
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
-      <h3 style="margin:0;">All Medicine Orders</h3>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <select id="filter-order-type" style="width:auto;" onchange="loadOrders()">
-          <option value="">All types</option>
-          <option value="one_time">One-Time</option>
-          <option value="monthly">Monthly</option>
-        </select>
-        <select id="filter-order-status" style="width:auto;" onchange="loadOrders()">
-          <option value="">All statuses</option>
-          <option value="pending">pending</option>
-          <option value="confirmed">confirmed</option>
-          <option value="dispatched">dispatched</option>
-          <option value="delivered">delivered</option>
-          <option value="cancelled">cancelled</option>
-        </select>
+    <form id="video-modal-form">
+      <div class="modal-body">
+        <div id="video-modal-desc" class="field-help"></div>
+        <div class="settings-field">
+          <label for="video-modal-url">Join URL (http:// or https://)</label>
+          <input id="video-modal-url" type="url" placeholder="https://meet.google.com/abc-defg-hij" />
+          <span class="field-help">Leave empty to remove the current meeting link.</span>
+        </div>
+        <div id="video-modal-err" class="banner banner-err hidden" style="margin-bottom:0;"></div>
       </div>
-    </div>
-    <div id="orders-body">Loading...</div>
-  </section>
-
-  <section id="tab-prescriptions" class="card hidden">
-    <h3 style="margin-top:0;">Uploaded Prescriptions</h3>
-    <div id="prescriptions-error" class="status-err hidden" style="margin-bottom:8px;"></div>
-    <div id="prescriptions-body">Loading...</div>
-  </section>
-
-  <section id="tab-chats" class="card hidden">
-    <h3 style="margin-top:0;">Patient Conversations</h3>
-    <div id="chats-error" class="status-err hidden" style="margin-bottom:8px;"></div>
-    <div id="chats-list" style="margin-bottom:16px;">Loading...</div>
-    <div id="chat-detail" class="hidden" style="border-top:1px solid var(--border); padding-top:12px;"></div>
-  </section>
-
-  <section id="tab-settings" class="card hidden">
-    <h3 style="margin-top:0;">Business &amp; Calendly Settings</h3>
-    <form id="settings-form" style="display:grid; gap:10px; max-width:720px;">
-      <label>Clinic Name <input id="set-clinic-name" /></label>
-      <label>Clinic Hours <input id="set-clinic-hours" /></label>
-      <label>Pharmacy Hours <input id="set-pharmacy-hours" /></label>
-      <label>Clinic Address <input id="set-clinic-address" /></label>
-      <label>Delivery Areas <input id="set-delivery-areas" /></label>
-      <label>Calendly Video Event Type URI <input id="set-calendly-uri" placeholder="https://api.calendly.com/event_types/..." /></label>
-      <label>Doctors &amp; Fees (JSON) <textarea id="set-doctors" rows="4" style="font-family:monospace;"></textarea></label>
-      <label>FAQs (JSON) <textarea id="set-faqs" rows="4" style="font-family:monospace;"></textarea></label>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <button class="btn" type="submit">Save Settings</button>
-        <span id="settings-status" style="font-weight:600;"></span>
+      <div class="modal-foot">
+        <button class="btn btn-outline" type="button" data-close-modal="video-modal">Cancel</button>
+        <button id="video-modal-save" class="btn" type="submit">Save Link</button>
       </div>
     </form>
-  </section>
-</main>
+  </div>
+</div>
+
+<!-- Prescription Preview Modal -->
+<div id="rx-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rx-modal-title">
+  <div class="modal-dialog wide">
+    <div class="modal-head">
+      <h3 id="rx-modal-title" class="modal-title">Prescription Preview</h3>
+      <button class="modal-close" type="button" data-close-modal="rx-modal" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="rx-modal-meta" class="field-help"></div>
+      <div id="rx-modal-stage" class="rx-preview-stage"></div>
+    </div>
+    <div class="modal-foot">
+      <a id="rx-modal-open" class="btn btn-outline" href="#" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      <button class="btn" type="button" data-close-modal="rx-modal">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Stack -->
+<div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
 <script>
 const APPT_STATUSES = ['confirmed', 'pending', 'completed', 'cancelled'];
 const ORDER_STATUSES = ['pending', 'confirmed', 'dispatched', 'delivered', 'cancelled'];
+const TAB_META = {
+  appointments: { title: 'Appointments', sub: 'Manage in-clinic visits, video consultations, and home visits.' },
+  orders: { title: 'Orders & Monthly Refills', sub: 'Track medicine orders and follow up on upcoming refills.' },
+  prescriptions: { title: 'Prescriptions', sub: 'Inspect uploaded prescription images and PDFs linked to patient records.' },
+  chats: { title: 'Conversations', sub: 'Review WhatsApp threads, take over from AI, and reply as clinic staff.' },
+  settings: { title: 'Business Settings', sub: 'Update clinic details, consultation fees, and patient FAQs.' },
+};
 
-function showTab(name, btn) {
-  document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
-  document.getElementById('tab-' + name).classList.remove('hidden');
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  if (name === 'appointments') loadAppointments();
-  else if (name === 'orders') loadOrders();
-  else if (name === 'prescriptions') loadPrescriptions();
-  else if (name === 'chats') loadConversations();
-  else if (name === 'settings') loadSettings();
-}
+const state = {
+  activeTab: 'appointments',
+  appointments: [],
+  orders: [],
+  dueOrders: [],
+  prescriptions: [],
+  conversations: [],
+  chatFilter: 'all',
+  selectedConvId: null,
+  doctors: [],
+  faqs: [],
+  videoEditApptId: null,
+};
 
 function el(tag, text, attrs = {}) {
   const node = document.createElement(tag);
   if (text !== undefined && text !== null) node.textContent = String(text);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    node.setAttribute(k, String(v));
+  }
   return node;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svgIcon(size, viewBox, shapes, strokeWidth = 2) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', viewBox);
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', String(strokeWidth));
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  shapes.forEach(([tag, attrs]) => {
+    const n = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    svg.appendChild(n);
+  });
+  return svg;
 }
 
 function safeHttpUrl(url) {
@@ -142,21 +1470,30 @@ async function fetchJson(url, opts = {}) {
   const rawText = await res.text();
   let data = null;
   if (rawText) {
-    try {
-      data = JSON.parse(rawText);
-    } catch (_) {
-      data = null;
-    }
+    try { data = JSON.parse(rawText); } catch (_) { data = null; }
   }
   if (!res.ok) {
     let detail = data && (data.detail || data.message || data.error);
     if (Array.isArray(detail)) {
-      detail = detail.map(item => (item && item.msg) ? item.msg : JSON.stringify(item)).join('; ');
+      detail = detail.map((item) => (item && item.msg) ? item.msg : JSON.stringify(item)).join('; ');
     }
     const msg = detail || rawText.trim().slice(0, 200) || `Request failed (${res.status})`;
     throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
   }
   return data ?? {};
+}
+
+function showToast(message, kind = 'info', durationMs = 4200) {
+  const stack = document.getElementById('toast-stack');
+  const toast = el('div', '', { class: `toast ${kind}`, role: kind === 'error' ? 'alert' : 'status' });
+  const msg = el('div', message, { class: 'toast-msg' });
+  const close = el('button', '\u00d7', { class: 'toast-close', type: 'button', 'aria-label': 'Dismiss' });
+  const remove = () => { if (toast.parentNode) toast.remove(); };
+  close.onclick = remove;
+  toast.appendChild(msg);
+  toast.appendChild(close);
+  stack.appendChild(toast);
+  if (durationMs > 0) setTimeout(remove, durationMs);
 }
 
 function setSectionError(id, message) {
@@ -174,23 +1511,22 @@ function setSectionError(id, message) {
 function makePatientCell(name, phone, fallback = '') {
   const wrap = el('div');
   if (name && phone) {
-    wrap.appendChild(el('div', name));
-    wrap.appendChild(el('div', phone, { style: 'color:var(--muted); font-size:0.84rem;' }));
+    wrap.appendChild(el('div', name, { class: 'patient-name' }));
+    wrap.appendChild(el('div', phone, { class: 'patient-phone' }));
   } else {
-    wrap.textContent = name || phone || fallback || '-';
+    wrap.appendChild(el('div', name || phone || fallback || '-', { class: 'patient-name' }));
   }
   return wrap;
 }
 
-function makeSelect(options, selected, onChange) {
-  const sel = el('select', '', { style: 'width:auto; min-width:120px;' });
-  options.forEach(opt => {
-    const o = el('option', opt, { value: opt });
-    if (opt === selected) o.selected = true;
-    sel.appendChild(o);
-  });
-  sel.onchange = () => onChange(sel.value, sel);
-  return sel;
+function makeEmptyState(title, sub) {
+  const wrap = el('div', '', { class: 'empty-state' });
+  const icon = el('div', '', { class: 'empty-icon' });
+  icon.appendChild(svgIcon(20, '0 0 24 24', [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M9 12h6' }]]));
+  wrap.appendChild(icon);
+  wrap.appendChild(el('div', title, { class: 'empty-title' }));
+  if (sub) wrap.appendChild(el('div', sub, { class: 'empty-sub' }));
+  return wrap;
 }
 
 function makeTable(headers, rows) {
@@ -198,15 +1534,16 @@ function makeTable(headers, rows) {
   const table = el('table');
   const thead = el('thead');
   const htr = el('tr');
-  headers.forEach(h => htr.appendChild(el('th', h)));
+  headers.forEach((h) => htr.appendChild(el('th', h)));
   thead.appendChild(htr);
   table.appendChild(thead);
   const tbody = el('tbody');
-  rows.forEach(cells => {
+  rows.forEach((cells) => {
     const tr = el('tr');
-    cells.forEach(c => {
+    cells.forEach((c) => {
       const td = el('td');
-      if (c instanceof Node) td.appendChild(c); else td.textContent = c ?? '';
+      if (c instanceof Node) td.appendChild(c);
+      else td.textContent = c ?? '';
       tr.appendChild(td);
     });
     tbody.appendChild(tr);
@@ -216,30 +1553,248 @@ function makeTable(headers, rows) {
   return wrap;
 }
 
-async function loadAppointments() {
-  const params = new URLSearchParams();
-  const typeVal = document.getElementById('filter-appt-type').value;
-  const statusVal = document.getElementById('filter-appt-status').value;
-  if (typeVal) params.set('appointment_type', typeVal);
-  if (statusVal) params.set('status_filter', statusVal);
-  const qs = params.toString() ? '?' + params.toString() : '';
-  const box = document.getElementById('appointments-body');
+function apptTypeBadge(type) {
+  const map = {
+    in_clinic: ['In-Clinic', 'pill-sky'],
+    video: ['Video', 'pill-teal'],
+    home_visit: ['Home Visit', 'pill-amber'],
+  };
+  const [label, cls] = map[type] || [type || '-', 'pill-slate'];
+  return el('span', label, { class: `pill ${cls}` });
+}
 
-  let data;
+function orderTypeBadge(type) {
+  if (type === 'monthly') return el('span', 'Monthly', { class: 'pill pill-amber' });
+  if (type === 'one_time') return el('span', 'One-Time', { class: 'pill pill-sky' });
+  return el('span', type || '-', { class: 'pill pill-slate' });
+}
+
+function statusPillClass(status) {
+  if (status === 'confirmed' || status === 'completed' || status === 'delivered') return 'pill-teal';
+  if (status === 'pending' || status === 'dispatched') return 'pill-amber';
+  if (status === 'cancelled') return 'pill-danger';
+  return 'pill-slate';
+}
+
+function formatShortTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso).slice(0, 10);
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) {
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function makeSelect(options, selected, onChange) {
+  const sel = el('select', '', { class: 'inline-status-sel' });
+  options.forEach((opt) => {
+    const label = opt.charAt(0).toUpperCase() + opt.slice(1);
+    const o = el('option', label, { value: opt });
+    if (opt === selected) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.onchange = () => onChange(sel.value, sel);
+  return sel;
+}
+
+/* --- Sidebar & Navigation --- */
+function closeDrawer() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sb-backdrop').classList.add('hidden');
+}
+
+document.getElementById('menu-btn').onclick = () => {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sb-backdrop').classList.remove('hidden');
+};
+document.getElementById('sb-backdrop').onclick = closeDrawer;
+
+function updateBadgesAndKpis() {
+  const apptCount = state.appointments.length;
+  const dueCount = state.dueOrders.length;
+  const rxCount = state.prescriptions.length;
+  const escalatedCount = state.conversations.filter((c) => Boolean(c.escalated)).length;
+
+  document.getElementById('kpi-appointments').textContent = String(apptCount);
+  document.getElementById('kpi-due').textContent = String(dueCount);
+  document.getElementById('kpi-rx').textContent = String(rxCount);
+  document.getElementById('kpi-escalated').textContent = String(escalatedCount);
+
+  document.getElementById('kpi-card-due').classList.toggle('alert-amber', dueCount > 0);
+  document.getElementById('kpi-card-escalated').classList.toggle('alert-danger', escalatedCount > 0);
+
+  const setNavCount = (id, count, alwaysShow = false) => {
+    const node = document.getElementById(id);
+    node.textContent = String(count);
+    node.classList.toggle('hidden', !alwaysShow && count === 0);
+  };
+  setNavCount('nav-count-appointments', apptCount, apptCount > 0);
+  setNavCount('nav-count-due', dueCount, false);
+  setNavCount('nav-count-rx', rxCount, rxCount > 0);
+  setNavCount('nav-count-escalated', escalatedCount, false);
+}
+
+function showTab(name, opts = {}) {
+  state.activeTab = name;
+  closeDrawer();
+  document.querySelectorAll('.content > section').forEach((s) => s.classList.add('hidden'));
+  const target = document.getElementById('tab-' + name);
+  if (target) target.classList.remove('hidden');
+
+  document.querySelectorAll('.sb-item[data-tab]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-tab') === name);
+  });
+
+  const meta = TAB_META[name] || TAB_META.appointments;
+  document.getElementById('page-title').textContent = meta.title;
+  document.getElementById('page-sub').textContent = meta.sub;
+
+  if (name === 'chats' && opts.chatFilter) {
+    setChatFilter(opts.chatFilter);
+  }
+  if (name === 'appointments') loadAppointments();
+  else if (name === 'orders') loadOrders();
+  else if (name === 'prescriptions') loadPrescriptions();
+  else if (name === 'chats') loadConversations();
+  else if (name === 'settings') loadSettings();
+}
+
+document.querySelectorAll('.sb-item[data-tab]').forEach((btn) => {
+  btn.onclick = () => showTab(btn.getAttribute('data-tab'));
+});
+document.querySelectorAll('.kpi-card[data-kpi-tab]').forEach((card) => {
+  card.onclick = () => showTab(card.getAttribute('data-kpi-tab'), { chatFilter: card.getAttribute('data-kpi-filter') || null });
+});
+
+/* --- Modals --- */
+function openModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+  if (id === 'rx-modal') {
+    document.getElementById('rx-modal-stage').replaceChildren();
+  }
+}
+document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+  btn.onclick = () => closeModal(btn.getAttribute('data-close-modal'));
+});
+document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+  bd.onclick = (e) => { if (e.target === bd) closeModal(bd.id); };
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeModal('video-modal');
+    closeModal('rx-modal');
+    closeDrawer();
+  }
+});
+
+/* --- Video Link Modal --- */
+function openVideoModal(appt) {
+  state.videoEditApptId = appt.id;
+  const who = appt.patient_name || appt.patient_phone || `Patient`;
+  document.getElementById('video-modal-desc').textContent = `Appointment #${appt.id} — ${who} (${appt.scheduled_at})`;
+  document.getElementById('video-modal-url').value = appt.video_join_url || '';
+  setSectionError('video-modal-err', '');
+  openModal('video-modal');
+  setTimeout(() => document.getElementById('video-modal-url').focus(), 40);
+}
+
+document.getElementById('video-modal-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const id = state.videoEditApptId;
+  if (!id) return;
+  const urlInput = document.getElementById('video-modal-url');
+  const saveBtn = document.getElementById('video-modal-save');
+  const trimmed = urlInput.value.trim();
+  if (trimmed && !safeHttpUrl(trimmed)) {
+    setSectionError('video-modal-err', 'Please enter a valid http:// or https:// URL.');
+    return;
+  }
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Saving...';
+  setSectionError('video-modal-err', '');
   try {
-    setSectionError('appointments-error', '');
-    data = await fetchJson('/api/admin/appointments' + qs);
+    await fetchJson(`/api/admin/appointments/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ video_join_url: trimmed }),
+    });
+    closeModal('video-modal');
+    showToast(trimmed ? `Video link updated for #${id}.` : `Video link cleared for #${id}.`, 'success');
+    await loadAppointments();
   } catch (err) {
-    setSectionError('appointments-error', `Failed to load appointments: ${err.message}`);
-    box.innerHTML = '';
+    setSectionError('video-modal-err', `Failed to save link: ${err.message}`);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Save Link';
+  }
+};
+
+/* --- Prescription Preview Modal --- */
+function openRxPreviewById(rxId) {
+  const rx = state.prescriptions.find((r) => Number(r.id) === Number(rxId));
+  if (rx) {
+    openRxPreview(rx);
+    return;
+  }
+  openRxPreview({ id: rxId, mime_type: '', patient_name: '', patient_phone: '', notes: '' });
+}
+
+function openRxPreview(rx) {
+  const url = `/api/admin/prescriptions/${rx.id}/file`;
+  document.getElementById('rx-modal-title').textContent = `Prescription #${rx.id}`;
+  const parts = [];
+  if (rx.patient_name) parts.push(rx.patient_name);
+  if (rx.patient_phone && rx.patient_phone !== rx.patient_name) parts.push(rx.patient_phone);
+  if (rx.mime_type) parts.push(rx.mime_type);
+  if (rx.notes) parts.push(rx.notes);
+  document.getElementById('rx-modal-meta').textContent = parts.join(' \u00b7 ') || 'Uploaded patient prescription file.';
+
+  const openLink = document.getElementById('rx-modal-open');
+  openLink.href = url;
+
+  const stage = document.getElementById('rx-modal-stage');
+  stage.replaceChildren();
+  const isPdf = String(rx.mime_type || '').toLowerCase() === 'application/pdf';
+  if (isPdf) {
+    const iframe = el('iframe', '', { src: url, title: `Prescription #${rx.id} PDF`, sandbox: '' });
+    stage.appendChild(iframe);
+  } else {
+    const img = el('img', '', { src: url, alt: `Prescription #${rx.id}` });
+    img.onerror = () => {
+      stage.replaceChildren();
+      const fb = el('div', '', { class: 'rx-thumb-fallback' });
+      fb.appendChild(svgIcon(30, '0 0 24 24', [['path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' }], ['polyline', { points: '14 2 14 8 20 8' }]]));
+      fb.appendChild(el('div', 'Inline preview unavailable for this file. Use "Open in new tab" below.'));
+      stage.appendChild(fb);
+    };
+    stage.appendChild(img);
+  }
+  openModal('rx-modal');
+}
+
+/* --- Appointments --- */
+function renderAppointments() {
+  const box = document.getElementById('appointments-body');
+  const q = document.getElementById('search-appointments').value.trim().toLowerCase();
+  const items = state.appointments.filter((a) => {
+    if (!q) return true;
+    const hay = [a.id, a.patient_name, a.patient_phone, a.reason, a.doctor_name, a.address, a.appointment_type, a.status]
+      .filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  box.replaceChildren();
+  if (!items.length) {
+    box.appendChild(makeEmptyState('No appointments found', 'Try clearing your search or changing the type/status filters.'));
     return;
   }
 
-  const appointments = Array.isArray(data.appointments) ? data.appointments : [];
-  box.innerHTML = '';
-  if (!appointments.length) { box.appendChild(el('p', 'No appointments match this filter.')); return; }
-
-  const rows = appointments.map(a => {
+  const rows = items.map((a) => {
     const statusSel = makeSelect(APPT_STATUSES, a.status, async (newStatus, sel) => {
       sel.disabled = true;
       try {
@@ -249,15 +1804,24 @@ async function loadAppointments() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: newStatus }),
         });
+        showToast(`Appointment #${a.id} marked ${newStatus}.`, 'success');
         await loadAppointments();
       } catch (err) {
         sel.value = a.status;
         sel.disabled = false;
         setSectionError('appointments-error', `Failed to update appointment #${a.id}: ${err.message}`);
+        showToast(`Update failed: ${err.message}`, 'error');
       }
     });
 
-    const linkWrap = el('div', '', { style: 'display:grid; gap:4px;' });
+    const detailsWrap = el('div');
+    detailsWrap.appendChild(el('div', a.reason || '-'));
+    const extra = [];
+    if (a.doctor_name) extra.push(`Dr: ${a.doctor_name}`);
+    if (a.address) extra.push(`Addr: ${a.address}${a.landmark ? ` (${a.landmark})` : ''}`);
+    if (extra.length) detailsWrap.appendChild(el('div', extra.join(' \u00b7 '), { class: 'cell-sub' }));
+
+    const linkWrap = el('div', '', { style: 'display:flex; flex-direction:column; gap:5px; align-items:flex-start;' });
     if (a.video_join_url) {
       const safeUrl = safeHttpUrl(a.video_join_url);
       if (safeUrl) {
@@ -265,64 +1829,164 @@ async function loadAppointments() {
           href: safeUrl,
           target: '_blank',
           rel: 'noopener noreferrer',
+          style: 'font-size:0.82rem; font-weight:600; color:var(--teal);',
         }));
       } else {
-        linkWrap.appendChild(el('span', 'Invalid URL blocked', { class: 'status-err' }));
+        linkWrap.appendChild(el('span', 'Invalid URL blocked', { class: 'pill pill-danger' }));
       }
     }
     if (a.appointment_type === 'video') {
-      const editBtn = el('button', a.video_join_url ? 'Edit Link' : 'Add Link', { class: 'btn btn-outline', style: 'padding:3px 8px; font-size:0.78rem;' });
-      editBtn.onclick = async () => {
-        const nextUrl = prompt('Enter video meeting join URL (https://...):', a.video_join_url || '');
-        if (nextUrl === null) return;
-        const trimmed = nextUrl.trim();
-        if (trimmed && !safeHttpUrl(trimmed)) {
-          setSectionError('appointments-error', 'Video join URL must use http:// or https://.');
-          return;
-        }
-        editBtn.disabled = true;
-        try {
-          setSectionError('appointments-error', '');
-          await fetchJson(`/api/admin/appointments/${a.id}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ video_join_url: trimmed }),
-          });
-          await loadAppointments();
-        } catch (err) {
-          editBtn.disabled = false;
-          setSectionError('appointments-error', `Failed to update video link for #${a.id}: ${err.message}`);
-        }
-      };
+      const editBtn = el('button', a.video_join_url ? 'Edit Link' : 'Add Link', {
+        class: 'btn btn-outline btn-xs',
+        type: 'button',
+      });
+      editBtn.onclick = () => openVideoModal(a);
       linkWrap.appendChild(editBtn);
     } else if (!a.video_join_url) {
-      linkWrap.textContent = '-';
+      linkWrap.appendChild(el('span', '-', { class: 'cell-sub' }));
     }
 
-    const rx = a.prescription_id
-      ? el('a', 'View Rx #' + a.prescription_id, {
-          href: '/api/admin/prescriptions/' + a.prescription_id + '/file',
-          target: '_blank',
-          rel: 'noopener noreferrer',
-        })
-      : '-';
-
-    const details = [a.reason];
-    if (a.address) details.push('Addr: ' + a.address + (a.landmark ? ` (${a.landmark})` : ''));
-    if (a.doctor_name) details.push('Dr: ' + a.doctor_name);
+    let rxCell;
+    if (a.prescription_id) {
+      const rxBtn = el('button', `Preview Rx #${a.prescription_id}`, {
+        class: 'btn btn-outline btn-xs',
+        type: 'button',
+      });
+      rxBtn.onclick = () => openRxPreviewById(a.prescription_id);
+      rxCell = rxBtn;
+    } else {
+      rxCell = el('span', '-', { class: 'cell-sub' });
+    }
 
     return [
-      a.id,
+      el('span', `#${a.id}`, { class: 'tabular-nums', style: 'font-weight:600; color:var(--muted);' }),
       makePatientCell(a.patient_name, a.patient_phone),
-      a.appointment_type,
-      a.scheduled_at,
-      details.join(' | '),
+      apptTypeBadge(a.appointment_type),
+      el('span', a.scheduled_at, { class: 'tabular-nums', style: 'white-space:nowrap;' }),
+      detailsWrap,
       statusSel,
       linkWrap,
-      rx,
+      rxCell,
     ];
   });
   box.appendChild(makeTable(['ID', 'Patient', 'Type', 'Scheduled', 'Details', 'Status', 'Video Link', 'Prescription'], rows));
+}
+
+async function loadAppointments() {
+  const params = new URLSearchParams();
+  const typeVal = document.getElementById('filter-appt-type').value;
+  const statusVal = document.getElementById('filter-appt-status').value;
+  if (typeVal) params.set('appointment_type', typeVal);
+  if (statusVal) params.set('status_filter', statusVal);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  try {
+    setSectionError('appointments-error', '');
+    const data = await fetchJson(`/api/admin/appointments${qs}`);
+    state.appointments = Array.isArray(data.appointments) ? data.appointments : [];
+    renderAppointments();
+    updateBadgesAndKpis();
+  } catch (err) {
+    setSectionError('appointments-error', `Failed to load appointments: ${err.message}`);
+    document.getElementById('appointments-body').replaceChildren();
+  }
+}
+
+document.getElementById('search-appointments').oninput = renderAppointments;
+document.getElementById('filter-appt-type').onchange = loadAppointments;
+document.getElementById('filter-appt-status').onchange = loadAppointments;
+
+/* --- Orders & Due Monthly Refills --- */
+function renderDueOrders() {
+  const dueBox = document.getElementById('due-orders-body');
+  const dueCard = document.getElementById('due-card');
+  dueBox.replaceChildren();
+
+  if (!state.dueOrders.length) {
+    dueCard.classList.remove('due-card');
+    const calm = el('div', '', { class: 'banner banner-ok', style: 'margin-bottom:0;' });
+    calm.appendChild(svgIcon(16, '0 0 24 24', [['polyline', { points: '20 6 9 17 4 12' }]]));
+    calm.appendChild(el('span', 'All refills are up to date. No monthly refills are currently due.'));
+    dueBox.appendChild(calm);
+    return;
+  }
+
+  dueCard.classList.add('due-card');
+  dueBox.appendChild(makeTable(
+    ['ID', 'Patient', 'Items', 'Next Refill', 'Status'],
+    state.dueOrders.map((o) => [
+      el('span', `#${o.id}`, { class: 'tabular-nums', style: 'font-weight:600; color:var(--muted);' }),
+      makePatientCell(o.patient_name, o.patient_phone),
+      (Array.isArray(o.items) ? o.items : []).map((i) => `${i.name} (${i.quantity})`).join(', '),
+      el('span', o.next_refill_date || '-', { class: 'pill pill-amber tabular-nums' }),
+      el('span', o.status, { class: `pill ${statusPillClass(o.status)}` }),
+    ])
+  ));
+}
+
+function renderOrders() {
+  const box = document.getElementById('orders-body');
+  const q = document.getElementById('search-orders').value.trim().toLowerCase();
+  const items = state.orders.filter((o) => {
+    if (!q) return true;
+    const itemText = (Array.isArray(o.items) ? o.items : []).map((i) => i.name).join(' ');
+    const hay = [o.id, o.patient_name, o.patient_phone, itemText, o.delivery_address, o.delivery_mode, o.order_type, o.status]
+      .filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  box.replaceChildren();
+  if (!items.length) {
+    box.appendChild(makeEmptyState('No orders found', 'Try adjusting the search term or order filters.'));
+    return;
+  }
+
+  box.appendChild(makeTable(
+    ['ID', 'Patient', 'Type', 'Delivery', 'Items', 'Refill', 'Status', 'Rx'],
+    items.map((o) => {
+      const statusSel = makeSelect(ORDER_STATUSES, o.status, async (newStatus, sel) => {
+        sel.disabled = true;
+        try {
+          setSectionError('orders-error', '');
+          await fetchJson(`/api/admin/orders/${o.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus }),
+          });
+          showToast(`Order #${o.id} marked ${newStatus}.`, 'success');
+          await loadOrders();
+        } catch (err) {
+          sel.value = o.status;
+          sel.disabled = false;
+          setSectionError('orders-error', `Failed to update order #${o.id}: ${err.message}`);
+          showToast(`Update failed: ${err.message}`, 'error');
+        }
+      });
+
+      const modeWrap = el('div');
+      modeWrap.appendChild(el('div', o.delivery_mode || '-', { style: 'font-weight:600; font-size:0.84rem; text-transform:capitalize;' }));
+      if (o.delivery_address) modeWrap.appendChild(el('div', o.delivery_address, { class: 'cell-sub' }));
+
+      let rxCell;
+      if (o.prescription_id) {
+        const rxBtn = el('button', `Preview Rx #${o.prescription_id}`, { class: 'btn btn-outline btn-xs', type: 'button' });
+        rxBtn.onclick = () => openRxPreviewById(o.prescription_id);
+        rxCell = rxBtn;
+      } else {
+        rxCell = el('span', '-', { class: 'cell-sub' });
+      }
+
+      return [
+        el('span', `#${o.id}`, { class: 'tabular-nums', style: 'font-weight:600; color:var(--muted);' }),
+        makePatientCell(o.patient_name, o.patient_phone),
+        orderTypeBadge(o.order_type),
+        modeWrap,
+        (Array.isArray(o.items) ? o.items : []).map((i) => `${i.name} (${i.quantity})`).join(', '),
+        o.next_refill_date ? el('span', o.next_refill_date, { class: 'pill pill-slate tabular-nums' }) : el('span', '-', { class: 'cell-sub' }),
+        statusSel,
+        rxCell,
+      ];
+    })
+  ));
 }
 
 async function loadOrders() {
@@ -331,208 +1995,317 @@ async function loadOrders() {
   const statusVal = document.getElementById('filter-order-status').value;
   if (typeVal) params.set('order_type', typeVal);
   if (statusVal) params.set('status_filter', statusVal);
-  const qs = params.toString() ? '?' + params.toString() : '';
-
-  const dueBox = document.getElementById('due-orders-body');
-  const box = document.getElementById('orders-body');
-
-  let allData, dueData;
+  const qs = params.toString() ? `?${params.toString()}` : '';
   try {
     setSectionError('orders-error', '');
-    [allData, dueData] = await Promise.all([
-      fetchJson('/api/admin/orders' + qs),
+    const [allData, dueData] = await Promise.all([
+      fetchJson(`/api/admin/orders${qs}`),
       fetchJson('/api/admin/orders/due-monthly'),
     ]);
+    state.orders = Array.isArray(allData.orders) ? allData.orders : [];
+    state.dueOrders = Array.isArray(dueData.orders) ? dueData.orders : [];
+    renderDueOrders();
+    renderOrders();
+    updateBadgesAndKpis();
   } catch (err) {
     setSectionError('orders-error', `Failed to load orders: ${err.message}`);
-    dueBox.innerHTML = '';
-    box.innerHTML = '';
+    document.getElementById('due-orders-body').replaceChildren();
+    document.getElementById('orders-body').replaceChildren();
+  }
+}
+
+document.getElementById('search-orders').oninput = renderOrders;
+document.getElementById('filter-order-type').onchange = loadOrders;
+document.getElementById('filter-order-status').onchange = loadOrders;
+
+/* --- Prescriptions Card Grid --- */
+function renderPrescriptions() {
+  const box = document.getElementById('prescriptions-body');
+  const q = document.getElementById('search-rx').value.trim().toLowerCase();
+  const items = state.prescriptions.filter((rx) => {
+    if (!q) return true;
+    const hay = [rx.id, rx.patient_name, rx.patient_phone, rx.notes, rx.mime_type, rx.linked_type, rx.linked_id]
+      .filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  box.replaceChildren();
+  if (!items.length) {
+    box.appendChild(makeEmptyState('No prescriptions yet', 'Uploaded prescription photos and PDFs will appear here.'));
     return;
   }
 
-  const dueOrders = Array.isArray(dueData.orders) ? dueData.orders : [];
-  dueBox.innerHTML = '';
-  if (!dueOrders.length) { dueBox.appendChild(el('p', 'No monthly refills currently due.')); }
-  else {
-    dueBox.appendChild(makeTable(['ID', 'Patient', 'Items', 'Next Refill', 'Status'], dueOrders.map(o => [
-      o.id,
-      makePatientCell(o.patient_name, o.patient_phone),
-      o.items.map(i => `${i.name} (${i.quantity})`).join(', '),
-      o.next_refill_date,
-      o.status,
-    ])));
-  }
+  const grid = el('div', '', { class: 'rx-grid' });
+  items.forEach((rx) => {
+    const card = el('div', '', { class: 'rx-card' });
+    const thumb = el('div', '', { class: 'rx-thumb', title: `Preview Prescription #${rx.id}` });
+    thumb.onclick = () => openRxPreview(rx);
+    thumb.appendChild(el('span', `Rx #${rx.id}`, { class: 'rx-id-tag' }));
 
-  const allOrders = Array.isArray(allData.orders) ? allData.orders : [];
-  box.innerHTML = '';
-  if (!allOrders.length) { box.appendChild(el('p', 'No orders match this filter.')); return; }
-  box.appendChild(makeTable(['ID', 'Patient', 'Type', 'Mode', 'Items', 'Refill', 'Status', 'Rx'], allOrders.map(o => {
-    const statusSel = makeSelect(ORDER_STATUSES, o.status, async (newStatus, sel) => {
-      sel.disabled = true;
-      try {
-        setSectionError('orders-error', '');
-        await fetchJson(`/api/admin/orders/${o.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: newStatus }),
-        });
-        await loadOrders();
-      } catch (err) {
-        sel.value = o.status;
-        sel.disabled = false;
-        setSectionError('orders-error', `Failed to update order #${o.id}: ${err.message}`);
-      }
-    });
-    const modeText = o.delivery_address ? `${o.delivery_mode} (${o.delivery_address})` : o.delivery_mode;
-    return [
-      o.id,
-      makePatientCell(o.patient_name, o.patient_phone),
-      o.order_type,
-      modeText,
-      o.items.map(i => `${i.name} (${i.quantity})`).join(', '),
-      o.next_refill_date || '-',
-      statusSel,
-      o.prescription_id ? el('a', 'Rx #' + o.prescription_id, {
-        href: '/api/admin/prescriptions/' + o.prescription_id + '/file',
-        target: '_blank',
-        rel: 'noopener noreferrer',
-      }) : '-',
-    ];
-  })));
+    const isPdf = String(rx.mime_type || '').toLowerCase() === 'application/pdf';
+    const fileUrl = `/api/admin/prescriptions/${rx.id}/file`;
+    if (isPdf) {
+      const pdfBox = el('div', '', { class: 'rx-thumb-fallback rx-thumb-pdf' });
+      pdfBox.appendChild(svgIcon(34, '0 0 24 24', [
+        ['path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' }],
+        ['polyline', { points: '14 2 14 8 20 8' }],
+      ], 1.8));
+      pdfBox.appendChild(el('div', 'PDF Document', { style: 'font-weight:700;' }));
+      thumb.appendChild(pdfBox);
+    } else {
+      const img = el('img', '', { src: fileUrl, alt: `Prescription #${rx.id}`, loading: 'lazy' });
+      img.onerror = () => {
+        img.remove();
+        const fb = el('div', '', { class: 'rx-thumb-fallback' });
+        fb.appendChild(svgIcon(28, '0 0 24 24', [
+          ['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }],
+          ['circle', { cx: 8.5, cy: 8.5, r: 1.5 }],
+          ['polyline', { points: '21 15 16 10 5 21' }],
+        ]));
+        fb.appendChild(el('div', 'Preview unavailable'));
+        thumb.appendChild(fb);
+      };
+      thumb.appendChild(img);
+    }
+    card.appendChild(thumb);
+
+    const body = el('div', '', { class: 'rx-body' });
+    body.appendChild(makePatientCell(rx.patient_name, rx.patient_phone, `Patient #${rx.patient_id}`));
+    body.appendChild(el('div', rx.notes || rx.mime_type || '-', { class: 'rx-notes' }));
+
+    const linkPill = rx.linked_type
+      ? el('span', `${rx.linked_type} #${rx.linked_id}`, { class: 'pill pill-teal' })
+      : el('span', 'Unlinked', { class: 'pill pill-slate' });
+
+    const foot = el('div', '', { class: 'rx-foot' });
+    foot.appendChild(linkPill);
+    const previewBtn = el('button', 'Preview', { class: 'btn btn-outline btn-xs', type: 'button' });
+    previewBtn.onclick = () => openRxPreview(rx);
+    foot.appendChild(previewBtn);
+    body.appendChild(foot);
+
+    card.appendChild(body);
+    grid.appendChild(card);
+  });
+  box.appendChild(grid);
 }
 
 async function loadPrescriptions() {
-  const box = document.getElementById('prescriptions-body');
-  let data;
   try {
     setSectionError('prescriptions-error', '');
-    data = await fetchJson('/api/admin/prescriptions');
+    const data = await fetchJson('/api/admin/prescriptions');
+    state.prescriptions = Array.isArray(data.prescriptions) ? data.prescriptions : [];
+    renderPrescriptions();
+    updateBadgesAndKpis();
   } catch (err) {
     setSectionError('prescriptions-error', `Failed to load prescriptions: ${err.message}`);
-    box.innerHTML = '';
-    return;
+    document.getElementById('prescriptions-body').replaceChildren();
   }
-
-  const prescriptions = Array.isArray(data.prescriptions) ? data.prescriptions : [];
-  box.innerHTML = '';
-  if (!prescriptions.length) { box.appendChild(el('p', 'No prescriptions uploaded yet.')); return; }
-  box.appendChild(makeTable(['ID', 'Patient', 'MIME', 'Notes', 'Linked To', 'File'], prescriptions.map(rx => [
-    rx.id,
-    makePatientCell(rx.patient_name, rx.patient_phone, rx.patient_id),
-    rx.mime_type,
-    rx.notes || '-',
-    rx.linked_type ? `${rx.linked_type} #${rx.linked_id}` : 'Unlinked',
-    el('a', 'View File', {
-      href: `/api/admin/prescriptions/${rx.id}/file`,
-      target: '_blank',
-      rel: 'noopener noreferrer',
-    }),
-  ])));
 }
 
-async function loadConversations() {
+document.getElementById('search-rx').oninput = renderPrescriptions;
+
+/* --- Conversations Split Inbox --- */
+function setChatFilter(filter) {
+  state.chatFilter = filter;
+  document.querySelectorAll('.fpill[data-chat-filter]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-chat-filter') === filter);
+  });
+  renderConversationsList();
+}
+
+document.querySelectorAll('.fpill[data-chat-filter]').forEach((btn) => {
+  btn.onclick = () => setChatFilter(btn.getAttribute('data-chat-filter'));
+});
+document.getElementById('search-chats').oninput = renderConversationsList;
+
+function renderConversationsList() {
   const box = document.getElementById('chats-list');
-  let data;
-  try {
-    setSectionError('chats-error', '');
-    data = await fetchJson('/api/admin/conversations');
-  } catch (err) {
-    setSectionError('chats-error', `Failed to load conversations: ${err.message}`);
-    box.innerHTML = '';
+  const q = document.getElementById('search-chats').value.trim().toLowerCase();
+  const items = state.conversations.filter((c) => {
+    if (state.chatFilter === 'escalated' && !c.escalated) return false;
+    if (state.chatFilter === 'paused' && !c.ai_paused) return false;
+    if (!q) return true;
+    const hay = [c.patient_name, c.patient_phone, c.last_message, c.escalation_reason]
+      .filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  box.replaceChildren();
+  if (!items.length) {
+    box.appendChild(makeEmptyState('No matching chats', 'Try another filter or wait for incoming messages.'));
     return;
   }
 
-  const conversations = Array.isArray(data.conversations) ? data.conversations : [];
-  box.innerHTML = '';
-  if (!conversations.length) { box.appendChild(el('p', 'No conversations yet.')); return; }
-  conversations.forEach(c => {
-    const stateLabel = c.escalated ? 'ESCALATED' : (c.ai_paused ? 'AI PAUSED' : 'Active');
-    const who = c.patient_name ? `${c.patient_name} (${c.patient_phone})` : c.patient_phone;
-    const btn = el('button', `${who} — ${stateLabel}`, {
-      class: 'btn btn-outline',
-      style: c.escalated ? 'margin:4px; border-color:var(--danger); color:var(--danger);' : 'margin:4px;',
+  items.forEach((c) => {
+    const isActive = Number(state.selectedConvId) === Number(c.id);
+    const item = el('button', '', {
+      type: 'button',
+      class: `thread-item${isActive ? ' active' : ''}`,
     });
-    btn.onclick = () => openConversation(c.id);
-    box.appendChild(btn);
+    const labelName = c.patient_name || c.patient_phone || 'Patient';
+    const initial = labelName.replace(/^\+/, '').slice(0, 1).toUpperCase() || 'P';
+    const avCls = c.escalated ? ' escalated' : (c.ai_paused ? ' paused' : '');
+    item.appendChild(el('div', initial, { class: `avatar-init${avCls}` }));
+
+    const body = el('div', '', { class: 'thread-body' });
+    const top = el('div', '', { class: 'thread-top' });
+    top.appendChild(el('div', labelName, { class: 'thread-name' }));
+    top.appendChild(el('div', formatShortTime(c.updated_at), { class: 'thread-time' }));
+    body.appendChild(top);
+
+    body.appendChild(el('div', c.last_message || c.patient_phone || 'No messages yet', { class: 'thread-preview' }));
+
+    const badge = c.escalated
+      ? el('span', 'ESCALATED', { class: 'pill pill-danger' })
+      : (c.ai_paused ? el('span', 'AI PAUSED', { class: 'pill pill-amber' }) : el('span', 'Active', { class: 'pill pill-teal' }));
+    body.appendChild(badge);
+
+    item.appendChild(body);
+    item.onclick = () => openConversation(c.id);
+    box.appendChild(item);
   });
 }
 
+async function loadConversations() {
+  try {
+    setSectionError('chats-error', '');
+    const data = await fetchJson('/api/admin/conversations');
+    state.conversations = Array.isArray(data.conversations) ? data.conversations : [];
+    renderConversationsList();
+    updateBadgesAndKpis();
+  } catch (err) {
+    setSectionError('chats-error', `Failed to load conversations: ${err.message}`);
+    document.getElementById('chats-list').replaceChildren();
+  }
+}
+
 async function openConversation(id, statusNote = null) {
+  state.selectedConvId = id;
+  renderConversationsList();
   const detail = document.getElementById('chat-detail');
+
   let data;
   try {
     setSectionError('chats-error', '');
-    data = await fetchJson('/api/admin/conversations/' + id);
+    data = await fetchJson(`/api/admin/conversations/${id}`);
   } catch (err) {
     setSectionError('chats-error', `Failed to load conversation #${id}: ${err.message}`);
+    showToast(`Failed to open chat: ${err.message}`, 'error');
     return;
   }
 
-  detail.classList.remove('hidden');
-  detail.innerHTML = '';
-  const conv = data.conversation;
+  detail.replaceChildren();
+  const conv = data.conversation || {};
+  const whoName = conv.patient_name || conv.patient_phone || `Conversation #${id}`;
+  const initial = whoName.replace(/^\+/, '').slice(0, 1).toUpperCase() || 'P';
 
-  const header = el('div', '', { style: 'display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;' });
-  const pauseBtn = el('button', conv.ai_paused ? 'Resume AI' : 'Pause AI (Takeover)', { class: 'btn btn-outline' });
+  const head = el('div', '', { class: 'chat-pane-head' });
+  const who = el('div', '', { class: 'chat-pane-who' });
+  who.appendChild(el('div', initial, { class: `avatar-init${conv.escalated ? ' escalated' : (conv.ai_paused ? ' paused' : '')}` }));
+  const whoText = el('div');
+  whoText.appendChild(el('div', whoName, { class: 'patient-name' }));
+  if (conv.patient_name && conv.patient_phone) {
+    whoText.appendChild(el('div', conv.patient_phone, { class: 'patient-phone' }));
+  }
+  who.appendChild(whoText);
+  head.appendChild(who);
+
+  const actions = el('div', '', { class: 'chat-pane-actions' });
+  const pauseBtn = el('button', conv.ai_paused ? 'Resume AI' : 'Pause AI (Takeover)', {
+    class: 'btn btn-outline btn-xs',
+    type: 'button',
+  });
   pauseBtn.onclick = async () => {
     pauseBtn.disabled = true;
     try {
       await fetchJson(`/api/admin/conversations/${id}/pause`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ai_paused: !conv.ai_paused })
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ai_paused: !conv.ai_paused }),
       });
+      const msg = conv.ai_paused ? 'AI resumed for this conversation.' : 'AI paused for staff takeover.';
+      showToast(msg, 'success');
       await loadConversations();
-      await openConversation(id, {
-        text: conv.ai_paused ? 'AI resumed for this conversation.' : 'AI paused for staff takeover.',
-        isError: false,
-      });
+      await openConversation(id, { text: msg, isError: false });
     } catch (err) {
       pauseBtn.disabled = false;
+      showToast(`Failed to update AI state: ${err.message}`, 'error');
       await openConversation(id, { text: `Failed to update AI state: ${err.message}`, isError: true });
     }
   };
-  header.appendChild(pauseBtn);
+  actions.appendChild(pauseBtn);
 
   if (conv.escalated) {
-    const resolveBtn = el('button', 'Resolve & Resume AI', { class: 'btn' });
+    const resolveBtn = el('button', 'Resolve & Resume AI', { class: 'btn btn-xs', type: 'button' });
     resolveBtn.onclick = async () => {
       resolveBtn.disabled = true;
       try {
         await fetchJson(`/api/admin/conversations/${id}/pause`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ai_paused: false, escalated: false })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ai_paused: false, escalated: false }),
         });
+        showToast('Escalation resolved and AI resumed.', 'success');
         await loadConversations();
         await openConversation(id, { text: 'Escalation resolved and AI resumed.', isError: false });
       } catch (err) {
         resolveBtn.disabled = false;
+        showToast(`Failed to resolve escalation: ${err.message}`, 'error');
         await openConversation(id, { text: `Failed to resolve escalation: ${err.message}`, isError: true });
       }
     };
-    header.appendChild(resolveBtn);
-    header.appendChild(el('span', `Escalation reason: ${conv.escalation_reason || 'N/A'}`, { style: 'color:var(--danger); font-weight:600;' }));
+    actions.appendChild(resolveBtn);
   }
-  detail.appendChild(header);
+  head.appendChild(actions);
+  detail.appendChild(head);
 
-  const log = el('div', '', { style: 'margin:12px 0; display:grid; gap:6px; max-height:320px; overflow-y:auto;' });
+  if (conv.escalated) {
+    detail.appendChild(el('div', `Escalation reason: ${conv.escalation_reason || 'Staff review requested'}`, { class: 'chat-escalation-bar' }));
+  }
+
+  const log = el('div', '', { class: 'chat-log' });
   const messages = Array.isArray(data.messages) ? data.messages : [];
-  messages.forEach(m => {
-    const bubble = el('div', `[${m.sender}] ${m.text}`, {
-      class: 'chat-bubble',
-      style: 'padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:' + (m.sender === 'patient' ? '#f8fafc' : (m.sender === 'staff' ? '#fef3c7' : '#ccfbf1')) + ';'
+  if (!messages.length) {
+    log.appendChild(makeEmptyState('No messages yet', 'Send a staff reply below to reach out to this patient.'));
+  } else {
+    messages.forEach((m) => {
+      const sender = m.sender === 'patient' ? 'patient' : (m.sender === 'staff' ? 'staff' : 'ai');
+      const row = el('div', '', { class: `msg-row ${sender}` });
+      const bubble = el('div', '', { class: `msg-bubble chat-bubble ${sender}` });
+
+      const meta = el('div', '', { class: 'msg-meta' });
+      meta.appendChild(el('span', sender === 'ai' ? 'Assistant' : sender));
+      if (m.created_at) meta.appendChild(el('span', formatShortTime(m.created_at), { style: 'font-weight:500;' }));
+      bubble.appendChild(meta);
+
+      bubble.appendChild(el('div', m.text || ''));
+
+      const rxMatch = String(m.text || '').match(/\[prescription_id=(\d+)\]/);
+      if (rxMatch) {
+        const rxBtn = el('button', `View Rx #${rxMatch[1]}`, { class: 'msg-media-note', type: 'button' });
+        rxBtn.onclick = () => openRxPreviewById(Number(rxMatch[1]));
+        bubble.appendChild(rxBtn);
+      } else if (m.media_path) {
+        bubble.appendChild(el('div', `Attachment (${m.media_mime || 'media'})`, { class: 'msg-media-note' }));
+      }
+      row.appendChild(bubble);
+      log.appendChild(row);
     });
-    log.appendChild(bubble);
-  });
+  }
   detail.appendChild(log);
   log.scrollTop = log.scrollHeight;
 
-  const replyStatus = el('div', '', { style: 'font-size:0.85rem; margin-top:6px;' });
+  const composer = el('div', '', { class: 'chat-composer' });
+  const row = el('div', '', { class: 'chat-composer-row' });
+  const input = el('textarea', '', { rows: '1', placeholder: 'Reply as clinic staff... (Enter to send, Shift+Enter for newline)' });
+  const sendBtn = el('button', 'Send Reply', { class: 'btn', type: 'button' });
+  const replyStatus = el('div', '', { class: 'reply-note' });
   if (statusNote && statusNote.text) {
     replyStatus.textContent = statusNote.text;
-    replyStatus.className = statusNote.isError ? 'status-err' : 'status-ok';
+    replyStatus.className = `reply-note ${statusNote.isError ? 'status-err' : 'status-ok'}`;
   }
-  const input = el('input', '', { placeholder: 'Reply as clinic staff...' });
-  const sendBtn = el('button', 'Send Staff Reply', { class: 'btn', style: 'margin-top:8px;' });
+
   let sendingReply = false;
   const submitReply = async () => {
     if (sendingReply) return;
@@ -542,40 +2315,192 @@ async function openConversation(id, statusNote = null) {
     sendBtn.disabled = true;
     sendBtn.textContent = 'Sending...';
     replyStatus.textContent = '';
-    replyStatus.className = '';
+    replyStatus.className = 'reply-note';
     try {
       const replyData = await fetchJson(`/api/admin/conversations/${id}/reply`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
       });
       let note;
       if (replyData.whatsapp_error) {
         note = { text: `Saved locally, WhatsApp error: ${replyData.whatsapp_error}`, isError: true };
+        showToast(note.text, 'error', 6000);
       } else if (replyData.whatsapp_sent) {
         note = { text: 'Sent to WhatsApp and saved.', isError: false };
+        showToast(note.text, 'success');
       } else {
         note = { text: 'Saved in dashboard (WhatsApp client not configured).', isError: false };
+        showToast(note.text, 'info');
       }
+      await loadConversations();
       await openConversation(id, note);
     } catch (err) {
       replyStatus.textContent = `Failed to send staff reply: ${err.message}`;
-      replyStatus.className = 'status-err';
+      replyStatus.className = 'reply-note status-err';
+      showToast(`Reply failed: ${err.message}`, 'error');
       sendingReply = false;
       sendBtn.disabled = false;
-      sendBtn.textContent = 'Send Staff Reply';
+      sendBtn.textContent = 'Send Reply';
     }
   };
   sendBtn.onclick = submitReply;
-  input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); submitReply(); } };
+  input.oninput = () => {
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(Math.max(input.scrollHeight, 40), 110)}px`;
+  };
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      submitReply();
+    }
+  };
 
-  detail.appendChild(input);
-  detail.appendChild(sendBtn);
-  detail.appendChild(replyStatus);
+  row.appendChild(input);
+  row.appendChild(sendBtn);
+  composer.appendChild(row);
+  composer.appendChild(replyStatus);
+  detail.appendChild(composer);
 }
+
+/* --- Business Settings Visual Editors --- */
+function syncJsonFromEditors() {
+  document.getElementById('set-doctors').value = JSON.stringify(state.doctors, null, 2);
+  document.getElementById('set-faqs').value = JSON.stringify(state.faqs, null, 2);
+}
+
+function renderDoctorsEditor() {
+  const wrap = document.getElementById('doctors-editor');
+  wrap.replaceChildren();
+  if (!state.doctors.length) {
+    wrap.appendChild(makeEmptyState('No doctors added', 'Click "+ Add Doctor" to list physicians and consultation fees.'));
+    return;
+  }
+
+  state.doctors.forEach((doc, idx) => {
+    const item = el('div', '', { class: 'editor-item' });
+    const head = el('div', '', { class: 'editor-item-head' });
+    head.appendChild(el('span', `Doctor #${idx + 1}`, { class: 'editor-item-title' }));
+    const rm = el('button', 'Remove', { class: 'btn-danger-outline', type: 'button' });
+    rm.onclick = () => {
+      state.doctors.splice(idx, 1);
+      renderDoctorsEditor();
+      syncJsonFromEditors();
+    };
+    head.appendChild(rm);
+    item.appendChild(head);
+
+    const grid = el('div', '', { class: 'doctor-grid' });
+    const mkField = (label, key, type = 'text', placeholder = '') => {
+      const f = el('div', '', { class: 'settings-field' });
+      f.appendChild(el('label', label));
+      const inp = el('input', '', { type, placeholder });
+      inp.value = doc[key] !== undefined && doc[key] !== null ? String(doc[key]) : '';
+      if (type === 'number') { inp.setAttribute('min', '0'); inp.setAttribute('step', '1'); }
+      inp.oninput = () => {
+        if (type === 'number') {
+          doc[key] = inp.value === '' ? 0 : Number(inp.value);
+        } else {
+          doc[key] = inp.value;
+        }
+        syncJsonFromEditors();
+      };
+      f.appendChild(inp);
+      return f;
+    };
+
+    grid.appendChild(mkField('Doctor Name', 'name', 'text', 'Dr. Meera Nair'));
+    grid.appendChild(mkField('Specialty', 'specialty', 'text', 'General Physician'));
+    grid.appendChild(mkField('In-Clinic (\u20b9)', 'in_clinic_fee', 'number', '500'));
+    grid.appendChild(mkField('Video (\u20b9)', 'video_fee', 'number', '400'));
+    grid.appendChild(mkField('Home Visit (\u20b9)', 'home_visit_fee', 'number', '900'));
+    item.appendChild(grid);
+    wrap.appendChild(item);
+  });
+}
+
+function renderFaqsEditor() {
+  const wrap = document.getElementById('faqs-editor');
+  wrap.replaceChildren();
+  if (!state.faqs.length) {
+    wrap.appendChild(makeEmptyState('No FAQs added', 'Click "+ Add FAQ" to teach the assistant common answers.'));
+    return;
+  }
+
+  state.faqs.forEach((faq, idx) => {
+    const item = el('div', '', { class: 'editor-item' });
+    const head = el('div', '', { class: 'editor-item-head' });
+    head.appendChild(el('span', `FAQ #${idx + 1}`, { class: 'editor-item-title' }));
+    const rm = el('button', 'Remove', { class: 'btn-danger-outline', type: 'button' });
+    rm.onclick = () => {
+      state.faqs.splice(idx, 1);
+      renderFaqsEditor();
+      syncJsonFromEditors();
+    };
+    head.appendChild(rm);
+    item.appendChild(head);
+
+    const qField = el('div', '', { class: 'settings-field' });
+    qField.appendChild(el('label', 'Question'));
+    const qInp = el('input', '', { placeholder: 'e.g. Do you offer home visits?' });
+    qInp.value = faq.q || '';
+    qInp.oninput = () => { faq.q = qInp.value; syncJsonFromEditors(); };
+    qField.appendChild(qInp);
+    item.appendChild(qField);
+
+    const aField = el('div', '', { class: 'settings-field' });
+    aField.appendChild(el('label', 'Answer'));
+    const aInp = el('textarea', '', { rows: '2', placeholder: 'e.g. Yes, doctor home visits can be booked directly here.' });
+    aInp.value = faq.a || '';
+    aInp.oninput = () => { faq.a = aInp.value; syncJsonFromEditors(); };
+    aField.appendChild(aInp);
+    item.appendChild(aField);
+
+    wrap.appendChild(item);
+  });
+}
+
+document.getElementById('add-doctor-btn').onclick = () => {
+  state.doctors.push({ name: '', specialty: '', in_clinic_fee: 0, video_fee: 0, home_visit_fee: 0 });
+  renderDoctorsEditor();
+  syncJsonFromEditors();
+};
+
+document.getElementById('add-faq-btn').onclick = () => {
+  state.faqs.push({ q: '', a: '' });
+  renderFaqsEditor();
+  syncJsonFromEditors();
+};
+
+document.getElementById('apply-json-btn').onclick = () => {
+  const status = document.getElementById('json-sync-status');
+  let doctors, faqs;
+  try {
+    doctors = JSON.parse(document.getElementById('set-doctors').value || '[]');
+    faqs = JSON.parse(document.getElementById('set-faqs').value || '[]');
+  } catch (_) {
+    status.textContent = 'Invalid JSON syntax — visual editors kept unchanged.';
+    status.className = 'field-help status-err';
+    return;
+  }
+  if (!Array.isArray(doctors) || !Array.isArray(faqs)) {
+    status.textContent = 'Both Doctors and FAQs must be JSON arrays.';
+    status.className = 'field-help status-err';
+    return;
+  }
+  state.doctors = doctors;
+  state.faqs = faqs;
+  renderDoctorsEditor();
+  renderFaqsEditor();
+  status.textContent = 'Applied JSON to visual editors.';
+  status.className = 'field-help status-ok';
+  showToast('JSON applied to visual editors.', 'info');
+};
 
 async function loadSettings() {
   const statusEl = document.getElementById('settings-status');
   try {
+    setSectionError('settings-error', '');
     const data = await fetchJson('/api/admin/settings');
     const s = data.settings || {};
     document.getElementById('set-clinic-name').value = s.clinic_name || '';
@@ -584,39 +2509,53 @@ async function loadSettings() {
     document.getElementById('set-clinic-address').value = s.clinic_address || '';
     document.getElementById('set-delivery-areas').value = s.delivery_areas || '';
     document.getElementById('set-calendly-uri').value = s.calendly_video_event_type_uri || '';
-    document.getElementById('set-doctors').value = JSON.stringify(s.doctors || [], null, 2);
-    document.getElementById('set-faqs').value = JSON.stringify(s.faqs || [], null, 2);
-    if (statusEl.classList.contains('status-err')) {
-      statusEl.textContent = '';
-      statusEl.className = '';
-    }
+    state.doctors = Array.isArray(s.doctors) ? s.doctors.map((d) => ({ ...d })) : [];
+    state.faqs = Array.isArray(s.faqs) ? s.faqs.map((f) => ({ ...f })) : [];
+    renderDoctorsEditor();
+    renderFaqsEditor();
+    syncJsonFromEditors();
+    statusEl.textContent = 'Changes apply immediately to new assistant replies.';
+    statusEl.className = 'field-help';
   } catch (err) {
-    statusEl.className = 'status-err';
-    statusEl.textContent = `Failed to load settings: ${err.message}`;
+    setSectionError('settings-error', `Failed to load settings: ${err.message}`);
+    statusEl.textContent = `Load failed: ${err.message}`;
+    statusEl.className = 'field-help status-err';
   }
 }
 
 document.getElementById('settings-form').onsubmit = async (e) => {
   e.preventDefault();
   const statusEl = document.getElementById('settings-status');
-  const saveBtn = e.target.querySelector('button[type="submit"]');
-  let doctors, faqs;
-  try {
-    doctors = JSON.parse(document.getElementById('set-doctors').value || '[]');
-    faqs = JSON.parse(document.getElementById('set-faqs').value || '[]');
-  } catch (err) {
-    statusEl.className = 'status-err';
-    statusEl.textContent = 'Invalid JSON in Doctors or FAQs.';
-    return;
+  const saveBtn = document.getElementById('settings-save-btn');
+  const advOpen = document.getElementById('advanced-json-details').open;
+
+  let doctors = state.doctors;
+  let faqs = state.faqs;
+  if (advOpen) {
+    try {
+      doctors = JSON.parse(document.getElementById('set-doctors').value || '[]');
+      faqs = JSON.parse(document.getElementById('set-faqs').value || '[]');
+    } catch (_) {
+      setSectionError('settings-error', 'Invalid JSON in Advanced JSON section.');
+      showToast('Invalid JSON in Doctors or FAQs.', 'error');
+      return;
+    }
+    if (!Array.isArray(doctors) || !Array.isArray(faqs)) {
+      setSectionError('settings-error', 'Doctors and FAQs must be JSON arrays.');
+      showToast('Doctors and FAQs must be JSON arrays.', 'error');
+      return;
+    }
+    state.doctors = doctors;
+    state.faqs = faqs;
+    renderDoctorsEditor();
+    renderFaqsEditor();
   }
-  if (!Array.isArray(doctors) || !Array.isArray(faqs)) {
-    statusEl.className = 'status-err';
-    statusEl.textContent = 'Doctors and FAQs must be JSON arrays.';
-    return;
-  }
+
   saveBtn.disabled = true;
-  statusEl.className = '';
-  statusEl.textContent = 'Saving...';
+  saveBtn.textContent = 'Saving...';
+  setSectionError('settings-error', '');
+  statusEl.textContent = 'Saving changes...';
+  statusEl.className = 'field-help';
   try {
     await fetchJson('/api/admin/settings', {
       method: 'PUT',
@@ -629,23 +2568,49 @@ document.getElementById('settings-form').onsubmit = async (e) => {
         delivery_areas: document.getElementById('set-delivery-areas').value,
         calendly_video_event_type_uri: document.getElementById('set-calendly-uri').value,
         doctors,
-        faqs
-      })
+        faqs,
+      }),
     });
-    statusEl.className = 'status-ok';
-    statusEl.textContent = 'Saved!';
+    statusEl.textContent = 'Saved successfully.';
+    statusEl.className = 'field-help status-ok';
+    showToast('Business settings saved.', 'success');
   } catch (err) {
-    statusEl.className = 'status-err';
+    setSectionError('settings-error', `Save failed: ${err.message}`);
     statusEl.textContent = `Save failed: ${err.message}`;
+    statusEl.className = 'field-help status-err';
+    showToast(`Save failed: ${err.message}`, 'error');
   } finally {
     saveBtn.disabled = false;
+    saveBtn.textContent = 'Save Changes';
   }
 };
 
-loadAppointments();
-loadOrders();
-loadPrescriptions();
-loadConversations();
-loadSettings();
+/* --- Global Refresh & Initial Load --- */
+async function refreshAll(notify = false) {
+  const icon = document.getElementById('refresh-icon');
+  const btn = document.getElementById('global-refresh');
+  icon.classList.add('refresh-spin');
+  btn.disabled = true;
+  try {
+    await Promise.allSettled([
+      loadAppointments(),
+      loadOrders(),
+      loadPrescriptions(),
+      loadConversations(),
+      loadSettings(),
+    ]);
+    if (state.activeTab === 'chats' && state.selectedConvId) {
+      await openConversation(state.selectedConvId);
+    }
+    if (notify) showToast('Dashboard refreshed.', 'info', 2200);
+  } finally {
+    icon.classList.remove('refresh-spin');
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('global-refresh').onclick = () => refreshAll(true);
+
+refreshAll(false);
 </script>
 {% endblock %}
