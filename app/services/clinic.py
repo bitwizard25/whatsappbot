@@ -134,7 +134,7 @@ class ClinicService:
             raise ClinicValidationError("name, phone, start_time, and reason are required.")
         clean_email = email.strip()
         if not clean_email or not _EMAIL_RE.match(clean_email):
-            raise ClinicValidationError("A valid patient email is required to book a Calendly video consultation.")
+            raise ClinicValidationError("A valid patient email is required to book an online video consultation.")
         self._validate_prescription_ownership(prescription_id, phone)
 
         booking = await self.calendly.create_invitee_booking(

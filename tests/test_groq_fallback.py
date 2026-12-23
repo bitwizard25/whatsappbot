@@ -145,9 +145,11 @@ async def test_groq_agent_maps_history_skips_empty_and_injects_prescription_note
         ("assistant", "Dr. Sharma is available."),
     ]
     expected_note = (
-        "\n[Patient uploaded prescription_id=42, mime=image/jpeg; note file bytes not "
-        "readable by text fallback, attach prescription_id when booking/ordering and let "
-        "staff inspect the file]"
+        "\n[Patient uploaded prescription_id=42, mime=image/jpeg. "
+        "Note: the file contents cannot be viewed directly in this message. "
+        "Confirm the prescription ID is saved for staff review, politely say you cannot "
+        "read the image/PDF directly, and offer to take typed medicine names, help "
+        "book/order using this prescription_id, or connect with staff.]"
     )
     assert msgs[-1] == {"role": "user", "content": expected_note}
 

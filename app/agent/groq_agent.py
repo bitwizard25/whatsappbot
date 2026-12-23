@@ -110,9 +110,11 @@ class GroqAgent:
         if prescription_attachment is not None:
             rx_meta, _ = prescription_attachment
             rx_note = (
-                f"\n[Patient uploaded prescription_id={rx_meta['id']}, mime={rx_meta['mime_type']}; "
-                "note file bytes not readable by text fallback, attach prescription_id when "
-                "booking/ordering and let staff inspect the file]"
+                f"\n[Patient uploaded prescription_id={rx_meta['id']}, mime={rx_meta['mime_type']}. "
+                "Note: the file contents cannot be viewed directly in this message. "
+                "Confirm the prescription ID is saved for staff review, politely say you cannot "
+                "read the image/PDF directly, and offer to take typed medicine names, help "
+                "book/order using this prescription_id, or connect with staff.]"
             )
 
         if not history and rx_note:

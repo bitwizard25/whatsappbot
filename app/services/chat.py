@@ -1,4 +1,5 @@
 import logging
+import re
 from typing import Any
 
 from app.agent.gemini_agent import BaseAgent
@@ -6,6 +7,7 @@ from app.agent.tools import AgentToolkit
 from app.db.repositories import Database
 
 logger = logging.getLogger(__name__)
+_RX_MARKER_RE = re.compile(r"\[prescription_id=(\d+)\]")
 
 FALLBACK_ERROR_REPLY = (
     "Sorry, I'm having trouble processing your request right now. "
@@ -76,6 +78,24 @@ class ChatService:
             }
 
         history = self.db.list_messages(conversation["id"], limit=20)
+        if rx_attachment is None:
+            for msg in reversed(history[-6:]):
+                if msg.get("sender") != "patient":
+                    continue
+                found = _RX_MARKER_RE.findall(msg.get("text") or "")
+                for raw_id in reversed(found):
+                    cand_id = int(raw_id)
+                    cand_record = self.db.get_prescription(cand_id)
+                    if cand_record is None or cand_record["patient_id"] != patient["id"]:
+                        continue
+                    try:
+                        rx_attachment = self.toolkit.prescriptions.read_prescription_bytes(cand_id)
+                    except FileNotFoundError:
+                        continue
+                    break
+                if rx_attachment is not None:
+                    break
+
         business_settings = self.db.get_all_settings()
 
         try:
